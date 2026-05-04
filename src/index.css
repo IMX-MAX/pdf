@@ -1,37 +1,61 @@
-
 @import "tailwindcss";
+@import url("https://api.fontshare.com/v2/css?f[]=satoshi@900,700,500,300,400&display=swap");
 
-:root {
-  /* --text: #6b6375; */
-  --text-h: #08060d;
-  --bg: #16171d;
-  --border: #09080b;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-
-  background: var(--bg);
-
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+@theme {
+  --color-primary: #3b82f6;
+  --color-primary-dark: #2563eb;
+  --color-bg-subtle: #f8fafc;
+  --color-border: #e2e8f0;
 }
-
-
 
 body {
-background: var(--bg);
-  display: flex;
-  place-items: center;
-  min-height: 100vh;
-  min-width: 320px;
+  @apply bg-white text-slate-900 antialiased;
+  font-family: 'Satoshi', sans-serif;
 }
 
-#root {
-  
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.textLayer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  line-height: 1;
+}
+
+.textLayer span {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+.text-layer-active {
+  pointer-events: none !important;
+  z-index: 15 !important;
+}
+.text-layer-active > span, 
+.text-layer-active > br {
+  pointer-events: auto !important;
+}
+
+.text-layer-active span::selection {
+  background: rgba(0, 100, 255, 0.4);
 }
