@@ -1,8 +1,16 @@
-import React, { useEffect, useRef, useState, MouseEvent as ReactMouseEvent, KeyboardEvent } from 'react';
+import React, {
+    useEffect,
+    useRef,
+    useState,
+    useImperativeHandle,
+    forwardRef,
+    MouseEvent as ReactMouseEvent,
+    useCallback,
+} from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import 'pdfjs-dist/web/pdf_viewer.css';
-import { useEditorStore, Point, Annotation } from '@/store/editorStore';
-import { Loader2, Minus, Plus, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, RefreshCw } from 'lucide-react';
+import { useEditorStore, Annotation } from '@/store/editorStore';
+import { Loader2 } from 'lucide-react';
 import clsx from 'clsx';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
@@ -10,42 +18,45 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
     import.meta.url
 ).toString();
 
-interface PdfCanvasProps {
-    fileUrl: string | null;
+export interface PdfCanvasHandle {
+    scrollToPage: (page: number) => void;
 }
 
-// Text Annotation Component
-const TextAnnotationElement = ({ 
-    ann, 
-    isActive, 
-    isHoverable, 
-    zoomScale, 
-    viewportWidth, 
-    removeAnnotation, 
-    updateAnnotation, 
-    setActiveTextAnnotationId 
-}: { 
-    ann: Annotation, 
-    isActive: boolean, 
-    isHoverable: boolean, 
-    zoomScale: number, 
-    viewportWidth: number,
-    removeAnnotation: (id: string) => void,
-    updateAnnotation: (id: string, partial: Partial<Annotation>, saveHistory?: boolean) => void,
-    setActiveTextAnnotationId: (id: string | null) => void
+interface PdfCanvasProps {
+    fileUrl: string | null;
+    onPdfDocLoaded: (doc: pdfjsLib.PDFDocumentProxy) => void;
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Text Annotation overlay
+// ─────────────────────────────────────────────────────────────────────
+const TextAnnotationElement = ({
+    ann,
+    isActive,
+    isHoverable,
+    zoomScale,
+    viewportWidth,
+    removeAnnotation,
+    updateAnnotation,
+    setActiveTextAnnotationId,
+}: {
+    ann: Annotation;
+    isActive: boolean;
+    isHoverable: boolean;
+    zoomScale: number;
+    viewportWidth: number;
+    removeAnnotation: (id: string) => void;
+    updateAnnotation: (id: string, partial: Partial<Annotation>, saveHistory?: boolean) => void;
+    setActiveTextAnnotationId: (id: string | null) => void;
 }) => {
     const textRef = useRef(ann.text || '');
     const [isEditing, setIsEditing] = useState(false);
-    
-    // Dragging state
+
     const [isDragging, setIsDragging] = useState(false);
     const dragStartPos = useRef({ x: 0, y: 0, initialAnnX: 0, initialAnnY: 0 });
 
     useEffect(() => {
-        if (!isActive) {
-            setIsEditing(false);
-            // DO NOT reset textRef.current here so onBlur can save the new typed text
-        }
+        if (!isActive) setIsEditing(false);
     }, [isActive]);
 
     useEffect(() => {
@@ -53,22 +64,21 @@ const TextAnnotationElement = ({
             if (isDragging) {
                 const dx = (e.clientX - dragStartPos.current.x) / zoomScale;
                 const dy = (e.clientY - dragStartPos.current.y) / zoomScale;
-                updateAnnotation(ann.id, { 
+                updateAnnotation(ann.id, {
                     x: dragStartPos.current.initialAnnX + dx,
-                    y: dragStartPos.current.initialAnnY + dy
+                    y: dragStartPos.current.initialAnnY + dy,
                 }, false);
             }
         };
-
         const handleGlobalMouseUp = (e: MouseEvent) => {
             if (isDragging) {
                 setIsDragging(false);
                 const dx = (e.clientX - dragStartPos.current.x) / zoomScale;
                 const dy = (e.clientY - dragStartPos.current.y) / zoomScale;
-                updateAnnotation(ann.id, { 
+                updateAnnotation(ann.id, {
                     x: dragStartPos.current.initialAnnX + dx,
-                    y: dragStartPos.current.initialAnnY + dy
-                }, true); // Save state to history on end drag
+                    y: dragStartPos.current.initialAnnY + dy,
+                }, true);
             }
         };
 
@@ -76,7 +86,6 @@ const TextAnnotationElement = ({
             document.addEventListener('mousemove', handleGlobalMouseMove);
             document.addEventListener('mouseup', handleGlobalMouseUp);
         }
-
         return () => {
             document.removeEventListener('mousemove', handleGlobalMouseMove);
             document.removeEventListener('mouseup', handleGlobalMouseUp);
@@ -84,32 +93,31 @@ const TextAnnotationElement = ({
     }, [isDragging, zoomScale, ann.id, updateAnnotation]);
 
     const handleMouseDown = (e: ReactMouseEvent) => {
-        if (isHoverable) {
-            e.stopPropagation();
-            setActiveTextAnnotationId(ann.id);
-            // Allow drag if not currently editing, or if clicking the padding/wrapper
-            if (!isEditing || e.target === e.currentTarget || (e.target as HTMLElement).tagName !== 'DIV') {
-                setIsDragging(true);
-                dragStartPos.current = {
-                    x: e.clientX,
-                    y: e.clientY,
-                    initialAnnX: ann.x || 0,
-                    initialAnnY: ann.y || 0
-                };
-            }
+        if (!isHoverable) return;
+        e.stopPropagation();
+        setActiveTextAnnotationId(ann.id);
+        if (!isEditing || e.target === e.currentTarget || (e.target as HTMLElement).tagName !== 'DIV') {
+            setIsDragging(true);
+            dragStartPos.current = {
+                x: e.clientX,
+                y: e.clientY,
+                initialAnnX: ann.x || 0,
+                initialAnnY: ann.y || 0,
+            };
         }
     };
 
     return (
-        <div 
+        <div
             className={clsx(
-                "absolute flex flex-col items-start group",
-                isHoverable ? (isDragging ? "pointer-events-auto cursor-grabbing" : "pointer-events-auto cursor-grab") : "pointer-events-none"
+                'absolute flex flex-col items-start group',
+                isHoverable
+                    ? isDragging
+                        ? 'pointer-events-auto cursor-grabbing'
+                        : 'pointer-events-auto cursor-grab'
+                    : 'pointer-events-none'
             )}
-            style={{ 
-                left: (ann.x || 0) * zoomScale, 
-                top: (ann.y || 0) * zoomScale,
-            }}
+            style={{ left: (ann.x || 0) * zoomScale, top: (ann.y || 0) * zoomScale }}
             onMouseDown={handleMouseDown}
         >
             <div className="relative">
@@ -120,29 +128,28 @@ const TextAnnotationElement = ({
                         e.stopPropagation();
                         setIsEditing(true);
                     }}
-                    onBlur={(e) => {
+                    onBlur={() => {
                         setIsEditing(false);
                         const val = textRef.current;
-                        if (!val.trim() && !ann.text) {
-                            removeAnnotation(ann.id);
-                        } else if (val !== ann.text) {
-                            updateAnnotation(ann.id, { text: val }, true);
-                        }
+                        if (!val.trim() && !ann.text) removeAnnotation(ann.id);
+                        else if (val !== ann.text) updateAnnotation(ann.id, { text: val }, true);
                     }}
                     onMouseDown={(e) => {
                         if (isEditing) e.stopPropagation();
                     }}
                     onInput={(e) => {
-                        const newText = e.currentTarget.innerText;
-                        textRef.current = newText;
+                        textRef.current = e.currentTarget.innerText;
                     }}
-                    data-placeholder={isEditing ? "Type something..." : ""}
                     className={clsx(
-                        "outline-none bg-transparent break-words whitespace-pre-wrap",
-                        isActive ? (isEditing ? "border-2 border-blue-500 bg-white/80 shadow-md min-w-[100px] cursor-text" : "border-2 border-blue-400 bg-white/50 shadow-sm min-w-[50px] cursor-grab select-none") : "border-2 border-transparent hover:border-slate-300 select-none",
-                        ann.type === 'comment' ? "bg-yellow-100/90 text-sm shadow-sm" : ""
+                        'outline-none bg-transparent break-words whitespace-pre-wrap rounded',
+                        isActive
+                            ? isEditing
+                                ? 'border-2 border-blue-500 bg-white/85 shadow-md min-w-[100px] cursor-text'
+                                : 'border-2 border-blue-400 bg-white/40 shadow-sm min-w-[50px] cursor-grab select-none'
+                            : 'border-2 border-transparent hover:border-slate-300 select-none',
+                        ann.type === 'comment' ? 'bg-yellow-100/95 text-sm shadow-sm' : ''
                     )}
-                    style={{ 
+                    style={{
                         fontSize: `${(ann.fontSize || 16) * zoomScale}px`,
                         color: ann.color,
                         fontFamily: ann.fontFamily || 'sans-serif',
@@ -152,13 +159,11 @@ const TextAnnotationElement = ({
                         lineHeight: 1.4,
                         minHeight: `${(ann.fontSize || 16) * 1.5 * zoomScale}px`,
                         padding: '4px 8px',
-                        borderRadius: '4px',
-                        maxWidth: `${Math.max(200, viewportWidth - (ann.x || 0) * zoomScale - 40)}px`
+                        maxWidth: `${Math.max(200, viewportWidth - (ann.x || 0) * zoomScale - 40)}px`,
                     }}
                     ref={(el) => {
                         if (el && isEditing && document.activeElement !== el) {
                             el.focus();
-                            // Move cursor to end
                             try {
                                 const range = document.createRange();
                                 const sel = window.getSelection();
@@ -166,133 +171,169 @@ const TextAnnotationElement = ({
                                 range.collapse(false);
                                 sel?.removeAllRanges();
                                 sel?.addRange(range);
-                            } catch (e) {}
+                            } catch {}
                         }
                     }}
                     dangerouslySetInnerHTML={{ __html: ann.text || '' }}
                 />
-                
-                {/* Resizable Handles */}
                 {isActive && (
                     <>
-                        <div className="absolute -top-1.5 -left-1.5 w-3 h-3 bg-blue-500 shadow-sm rounded-full" />
-                        <div className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-blue-500 shadow-sm rounded-full" />
-                        <div className="absolute -bottom-1.5 -left-1.5 w-3 h-3 bg-blue-500 shadow-sm rounded-full" />
-                        <div className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-blue-500 shadow-sm rounded-full" />
+                        <div className="absolute -top-1.5 -left-1.5 w-2.5 h-2.5 bg-blue-500 rounded-full ring-2 ring-white" />
+                        <div className="absolute -top-1.5 -right-1.5 w-2.5 h-2.5 bg-blue-500 rounded-full ring-2 ring-white" />
+                        <div className="absolute -bottom-1.5 -left-1.5 w-2.5 h-2.5 bg-blue-500 rounded-full ring-2 ring-white" />
+                        <div className="absolute -bottom-1.5 -right-1.5 w-2.5 h-2.5 bg-blue-500 rounded-full ring-2 ring-white" />
                     </>
                 )}
             </div>
-            
-            {/* Actions */}
-            {isActive && (
-                <div className="absolute -top-8 right-0 p-1.5 bg-white border border-slate-200 rounded-md shadow-md cursor-pointer text-red-500 hover:text-red-700 hover:bg-slate-50 transition-colors" onClick={(e) => { e.stopPropagation(); removeAnnotation(ann.id); setActiveTextAnnotationId(null); }} title="Delete annotation">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-                </div>
-            )}
         </div>
     );
-}
+};
 
-// Sub-component for individual pages
-const PdfPage = ({ 
-    pdfDoc, 
-    pageNumber, 
-    zoomScale 
-}: { 
-    pdfDoc: pdfjsLib.PDFDocumentProxy; 
-    pageNumber: number; 
-    zoomScale: number; 
+// ─────────────────────────────────────────────────────────────────────
+// Single page renderer
+// ─────────────────────────────────────────────────────────────────────
+const PdfPage = ({
+    pdfDoc,
+    pageNumber,
+    zoomScale,
+    rotation,
+    pageRefSetter,
+}: {
+    pdfDoc: pdfjsLib.PDFDocumentProxy;
+    pageNumber: number;
+    zoomScale: number;
+    rotation: number;
+    pageRefSetter: (pageNumber: number, el: HTMLDivElement | null) => void;
 }) => {
     const pdfCanvasRef = useRef<HTMLCanvasElement>(null);
     const textLayerRef = useRef<HTMLDivElement>(null);
     const overlayCanvasRef = useRef<HTMLCanvasElement>(null);
-    
+    const wrapperRef = useRef<HTMLDivElement>(null);
+
     const [viewport, setViewport] = useState<any>(null);
 
-    const { 
-        activeTool, annotations, addAnnotation, updateAnnotation,
-        strokeColor, drawThickness, highlightColor, fillColor, shapeType, fontSize, textColor,
-        removeAnnotation, eraserSize, activeTextAnnotationId, setActiveTextAnnotationId,
-        selectedAnnotationIds
+    const {
+        activeTool,
+        annotations,
+        addAnnotation,
+        updateAnnotation,
+        strokeColor,
+        drawThickness,
+        highlightColor,
+        fillColor,
+        shapeType,
+        fontSize,
+        textColor,
+        removeAnnotation,
+        eraserSize,
+        activeTextAnnotationId,
+        setActiveTextAnnotationId,
+        selectedAnnotationIds,
+        searchHits,
+        currentSearchIndex,
     } = useEditorStore();
 
     const [isDrawing, setIsDrawing] = useState(false);
     const [currentAnnotationId, setCurrentAnnotationId] = useState<string | null>(null);
-    const [selectionBox, setSelectionBox] = useState<{startX: number, startY: number, endX: number, endY: number} | null>(null);
+    const [selectionBox, setSelectionBox] = useState<{
+        startX: number;
+        startY: number;
+        endX: number;
+        endY: number;
+    } | null>(null);
 
-    // Filter annotations for this specific page
-    const pageAnnotations = annotations.filter(a => a.pageIndex === pageNumber);
+    const pageAnnotations = annotations.filter((a) => a.pageIndex === pageNumber);
 
-    // Render Base PDF and Text Layer
+    // Register/unregister with parent for IntersectionObserver
+    useEffect(() => {
+        pageRefSetter(pageNumber, wrapperRef.current);
+        return () => pageRefSetter(pageNumber, null);
+    }, [pageNumber, pageRefSetter]);
+
+    // Render base PDF + text layer
     useEffect(() => {
         let renderTask: any;
         const render = async () => {
             if (!pdfCanvasRef.current || !textLayerRef.current || !overlayCanvasRef.current) return;
-            
+
             const page = await pdfDoc.getPage(pageNumber);
-            const vp = page.getViewport({ scale: zoomScale });
+            const vp = page.getViewport({ scale: zoomScale, rotation });
             setViewport(vp);
-            
+
             const canvas = pdfCanvasRef.current;
             const overlay = overlayCanvasRef.current;
-            const context = canvas.getContext('2d');
-            if (!context) return;
-            
-            canvas.height = vp.height;
-            canvas.width = vp.width;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            canvas.height = vp.height * dpr;
+            canvas.width = vp.width * dpr;
+            canvas.style.height = `${vp.height}px`;
+            canvas.style.width = `${vp.width}px`;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
             overlay.height = vp.height;
             overlay.width = vp.width;
+            overlay.style.height = `${vp.height}px`;
+            overlay.style.width = `${vp.width}px`;
 
-            // Clear text layer
             textLayerRef.current.innerHTML = '';
             textLayerRef.current.style.width = `${vp.width}px`;
             textLayerRef.current.style.height = `${vp.height}px`;
 
-            renderTask = page.render({
-                canvasContext: context,
-                viewport: vp
-            });
-
+            renderTask = page.render({ canvasContext: ctx, viewport: vp });
             await renderTask.promise;
 
             try {
-                // To avoid "renderTextLayer is not exported", we use the TextLayerBuilder from pdfjs viewer 
-                // However, modern pdfjs-dist often uses this approach:
                 const textContent = await page.getTextContent();
-                
-                // Clear and prepare text container
                 textLayerRef.current.innerHTML = '';
-                
-                if (typeof pdfjsLib.renderTextLayer === 'function') {
-                    pdfjsLib.renderTextLayer({
-                        textContentSource: textContent,
-                        container: textLayerRef.current,
-                        viewport: vp,
-                        textDivs: []
-                    });
-                } else {
-                    // Fallback for newer pdfjs-dist versions where renderTextLayer is removed from root
-                    const { TextLayer } = await import('pdfjs-dist/web/pdf_viewer.mjs');
-                    const textLayer = new TextLayer({
-                        textContentSource: textContent,
-                        container: textLayerRef.current,
-                        viewport: vp,
-                    });
-                    await textLayer.render();
-                }
+                const { TextLayer } = await import('pdfjs-dist/web/pdf_viewer.mjs');
+                const textLayer = new TextLayer({
+                    textContentSource: textContent,
+                    container: textLayerRef.current,
+                    viewport: vp,
+                });
+                await textLayer.render();
             } catch (err) {
-                console.warn("Text layer error:", err);
+                console.warn('Text layer error:', err);
             }
         };
 
         render();
-
         return () => {
             if (renderTask) renderTask.cancel();
         };
-    }, [pdfDoc, pageNumber, zoomScale]);
+    }, [pdfDoc, pageNumber, zoomScale, rotation]);
 
-    // Render Overlay Annotations
+    // Search highlighting via DOM (text layer spans)
+    useEffect(() => {
+        const layer = textLayerRef.current;
+        if (!layer) return;
+        const allSpans = layer.querySelectorAll('span');
+        allSpans.forEach((s) => {
+            (s as HTMLElement).classList.remove('search-match', 'search-match-current');
+        });
+
+        const hit = searchHits[currentSearchIndex];
+        const hitsThisPage = searchHits.filter((h) => h.pageIndex === pageNumber);
+        if (hitsThisPage.length === 0) return;
+
+        const term = hit?.text || hitsThisPage[0]?.text;
+        if (!term) return;
+        const lower = term.toLowerCase();
+
+        allSpans.forEach((s) => {
+            const t = (s.textContent || '').toLowerCase();
+            if (t.includes(lower)) {
+                (s as HTMLElement).classList.add('search-match');
+                if (hit && hit.pageIndex === pageNumber) {
+                    (s as HTMLElement).classList.add('search-match-current');
+                }
+            }
+        });
+    }, [searchHits, currentSearchIndex, pageNumber, zoomScale, rotation]);
+
+    // Render overlay (annotations canvas)
     useEffect(() => {
         const overlay = overlayCanvasRef.current;
         if (!overlay || !viewport) return;
@@ -301,7 +342,7 @@ const PdfPage = ({
 
         ctx.clearRect(0, 0, overlay.width, overlay.height);
 
-        pageAnnotations.forEach(ann => {
+        pageAnnotations.forEach((ann) => {
             if (ann.type === 'draw' || ann.type === 'highlight') {
                 if (!ann.points || ann.points.length < 2) return;
                 ctx.beginPath();
@@ -313,65 +354,77 @@ const PdfPage = ({
                 ctx.lineWidth = (ann.thickness || 2) * zoomScale;
                 ctx.lineCap = 'round';
                 ctx.lineJoin = 'round';
-                
+
                 if (ann.type === 'highlight') {
                     ctx.globalAlpha = 0.4;
-                    ctx.strokeStyle = ann.color; 
-                    ctx.globalCompositeOperation = "multiply"; 
+                    ctx.globalCompositeOperation = 'multiply';
                 } else {
                     ctx.globalAlpha = 1.0;
-                    ctx.globalCompositeOperation = "source-over";
+                    ctx.globalCompositeOperation = 'source-over';
                 }
                 ctx.stroke();
                 ctx.globalAlpha = 1.0;
-                ctx.globalCompositeOperation = "source-over";
-            }
-            else if (ann.type === 'text-highlight') {
+                ctx.globalCompositeOperation = 'source-over';
+            } else if (ann.type === 'text-highlight') {
                 if (!ann.rects) return;
-                ctx.globalCompositeOperation = "multiply";
+                ctx.globalCompositeOperation = 'multiply';
                 ctx.globalAlpha = 0.4;
                 ctx.fillStyle = ann.color;
-                
-                ann.rects.forEach(rect => {
-                    ctx.fillRect(rect.x * zoomScale, rect.y * zoomScale, rect.w * zoomScale, rect.h * zoomScale);
+                ann.rects.forEach((r) => {
+                    ctx.fillRect(r.x * zoomScale, r.y * zoomScale, r.w * zoomScale, r.h * zoomScale);
                 });
-                
                 ctx.globalAlpha = 1.0;
-                ctx.globalCompositeOperation = "source-over";
-            }
-            else if (ann.type === 'shape') {
-                if (ann.x === undefined || ann.y === undefined || ann.width === undefined || ann.height === undefined) return;
+                ctx.globalCompositeOperation = 'source-over';
+            } else if (ann.type === 'shape') {
+                if (
+                    ann.x === undefined ||
+                    ann.y === undefined ||
+                    ann.width === undefined ||
+                    ann.height === undefined
+                )
+                    return;
                 const x = ann.x * zoomScale;
                 const y = ann.y * zoomScale;
                 const w = ann.width * zoomScale;
                 const h = ann.height * zoomScale;
-
                 ctx.beginPath();
                 if (ann.shapeType === 'rectangle') {
                     ctx.rect(x, y, w, h);
                 } else if (ann.shapeType === 'circle') {
-                    const radiusX = Math.abs(w / 2);
-                    const radiusY = Math.abs(h / 2);
-                    ctx.ellipse(x + w/2, y + h/2, radiusX, radiusY, 0, 0, 2 * Math.PI);
+                    const rx = Math.abs(w / 2);
+                    const ry = Math.abs(h / 2);
+                    ctx.ellipse(x + w / 2, y + h / 2, rx, ry, 0, 0, 2 * Math.PI);
                 } else if (ann.shapeType === 'line') {
                     ctx.moveTo(x, y);
                     ctx.lineTo(x + w, y + h);
+                } else if (ann.shapeType === 'arrow') {
+                    const angle = Math.atan2(h, w);
+                    const len = Math.hypot(w, h);
+                    const arrowSize = Math.max(8, (ann.thickness || 2) * 4);
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x + w, y + h);
+                    ctx.lineTo(
+                        x + w - arrowSize * Math.cos(angle - Math.PI / 6),
+                        y + h - arrowSize * Math.sin(angle - Math.PI / 6)
+                    );
+                    ctx.moveTo(x + w, y + h);
+                    ctx.lineTo(
+                        x + w - arrowSize * Math.cos(angle + Math.PI / 6),
+                        y + h - arrowSize * Math.sin(angle + Math.PI / 6)
+                    );
                 }
-
                 ctx.strokeStyle = ann.color;
                 ctx.lineWidth = (ann.thickness || 2) * zoomScale;
-                if (ann.fillColor && ann.fillColor !== 'transparent') {
+                if (ann.fillColor && ann.fillColor !== 'transparent' && ann.shapeType !== 'line' && ann.shapeType !== 'arrow') {
                     ctx.fillStyle = ann.fillColor;
                     ctx.fill();
                 }
                 ctx.stroke();
-            }
-            else if (ann.type === 'comment') {
+            } else if (ann.type === 'comment') {
                 if (ann.x === undefined || ann.y === undefined) return;
                 const x = ann.x * zoomScale;
                 const y = ann.y * zoomScale;
-                
-                ctx.fillStyle = '#e11d48'; // red indicator
+                ctx.fillStyle = '#e11d48';
                 ctx.beginPath();
                 ctx.arc(x, y, 12 * zoomScale, 0, Math.PI * 2);
                 ctx.fill();
@@ -381,14 +434,12 @@ const PdfPage = ({
                 ctx.textBaseline = 'middle';
                 ctx.fillText('+', x, y);
             }
-            // Notice: Text annotations are not drawn on canvas anymore.
-            // They are rendered as overlay HTML elements below for true live-text interactability.
         });
 
-        // Render selection box
+        // Selection box
         if (activeTool === 'select' && selectionBox) {
-            ctx.fillStyle = 'rgba(59, 130, 246, 0.2)';
-            ctx.strokeStyle = 'rgba(59, 130, 246, 0.8)';
+            ctx.fillStyle = 'rgba(59, 130, 246, 0.15)';
+            ctx.strokeStyle = 'rgba(59, 130, 246, 0.7)';
             ctx.lineWidth = 1;
             const minX = Math.min(selectionBox.startX, selectionBox.endX) * zoomScale;
             const minY = Math.min(selectionBox.startY, selectionBox.endY) * zoomScale;
@@ -398,86 +449,85 @@ const PdfPage = ({
             ctx.strokeRect(minX, minY, fw, fh);
         }
 
-        // Draw bounding boxes for selected annotations
-        const { selectedAnnotationIds } = useEditorStore.getState();
-        selectedAnnotationIds.forEach(id => {
-            const ann = pageAnnotations.find(a => a.id === id);
+        // Selection bounding boxes
+        selectedAnnotationIds.forEach((id) => {
+            const ann = pageAnnotations.find((a) => a.id === id);
             if (!ann) return;
-            
-            let annMinX = Infinity, annMaxX = -Infinity, annMinY = Infinity, annMaxY = -Infinity;
-            if (ann.x !== undefined && ann.y !== undefined && ann.width !== undefined && ann.height !== undefined) {
-                annMinX = ann.x;
-                annMaxX = ann.x + ann.width;
-                annMinY = ann.y;
-                annMaxY = ann.y + ann.height;
+            let minX = Infinity,
+                maxX = -Infinity,
+                minY = Infinity,
+                maxY = -Infinity;
+            if (
+                ann.x !== undefined &&
+                ann.y !== undefined &&
+                ann.width !== undefined &&
+                ann.height !== undefined
+            ) {
+                minX = ann.x;
+                maxX = ann.x + ann.width;
+                minY = ann.y;
+                maxY = ann.y + ann.height;
             } else if (ann.points && ann.points.length > 0) {
-                ann.points.forEach(p => {
-                    if (p.x < annMinX) annMinX = p.x;
-                    if (p.x > annMaxX) annMaxX = p.x;
-                    if (p.y < annMinY) annMinY = p.y;
-                    if (p.y > annMaxY) annMaxY = p.y;
+                ann.points.forEach((p) => {
+                    if (p.x < minX) minX = p.x;
+                    if (p.x > maxX) maxX = p.x;
+                    if (p.y < minY) minY = p.y;
+                    if (p.y > maxY) maxY = p.y;
                 });
             } else if (ann.x !== undefined && ann.y !== undefined) {
-                annMinX = ann.x;
-                annMaxX = ann.x + 100;
-                annMinY = ann.y;
-                annMaxY = ann.y + 20;
+                minX = ann.x;
+                maxX = ann.x + 100;
+                minY = ann.y;
+                maxY = ann.y + 20;
             }
-
-            if (annMinX !== Infinity) {
+            if (minX !== Infinity) {
                 ctx.strokeStyle = '#3b82f6';
                 ctx.lineWidth = 1;
                 ctx.setLineDash([5, 5]);
-                ctx.strokeRect(annMinX * zoomScale - 4, annMinY * zoomScale - 4, (annMaxX - annMinX) * zoomScale + 8, (annMaxY - annMinY) * zoomScale + 8);
+                ctx.strokeRect(
+                    minX * zoomScale - 4,
+                    minY * zoomScale - 4,
+                    (maxX - minX) * zoomScale + 8,
+                    (maxY - minY) * zoomScale + 8
+                );
                 ctx.setLineDash([]);
             }
         });
-
     }, [pageAnnotations, zoomScale, viewport, activeTool, selectionBox, selectedAnnotationIds]);
 
-    // Handle Native Text Highlighting
+    // Native text-highlight handler
     useEffect(() => {
-        const handleMouseUpGlobal = (e: MouseEvent) => {
+        const handleMouseUpGlobal = () => {
             if (activeTool !== 'highlight') return;
             const selection = window.getSelection();
             if (!selection || selection.isCollapsed) return;
-
             const range = selection.getRangeAt(0);
             const rects = range.getClientRects();
             const textLayer = textLayerRef.current;
-            if (!textLayer) return;
-            
-            // Validate the selection is actually inside our text layer
-            if (!textLayer.contains(range.commonAncestorContainer)) return;
+            if (!textLayer || !textLayer.contains(range.commonAncestorContainer)) return;
 
-            const textLayerRect = textLayer.getBoundingClientRect();
+            const layerRect = textLayer.getBoundingClientRect();
             const newId = crypto.randomUUID();
-            const highlights: {x: number, y: number, w: number, h: number}[] = [];
-            
+            const highlights: { x: number; y: number; w: number; h: number }[] = [];
             for (let i = 0; i < rects.length; i++) {
-                const rect = rects[i];
-                const x = (rect.left - textLayerRect.left) / zoomScale;
-                const y = (rect.top - textLayerRect.top) / zoomScale;
-                const w = rect.width / zoomScale;
-                const h = rect.height / zoomScale;
-                
-                if (w > 0 && h > 0) {
-                    highlights.push({ x, y, w, h });
-                }
+                const r = rects[i];
+                const x = (r.left - layerRect.left) / zoomScale;
+                const y = (r.top - layerRect.top) / zoomScale;
+                const w = r.width / zoomScale;
+                const h = r.height / zoomScale;
+                if (w > 0 && h > 0) highlights.push({ x, y, w, h });
             }
-
             if (highlights.length > 0) {
                 addAnnotation({
                     id: newId,
                     type: 'text-highlight',
                     pageIndex: pageNumber,
                     color: highlightColor,
-                    rects: highlights
+                    rects: highlights,
                 });
             }
             selection.removeAllRanges();
         };
-
         document.addEventListener('mouseup', handleMouseUpGlobal);
         return () => document.removeEventListener('mouseup', handleMouseUpGlobal);
     }, [activeTool, highlightColor, zoomScale, pageNumber, addAnnotation]);
@@ -485,44 +535,47 @@ const PdfPage = ({
     const getMousePos = (e: ReactMouseEvent) => {
         if (!overlayCanvasRef.current) return { x: 0, y: 0 };
         const rect = overlayCanvasRef.current.getBoundingClientRect();
-        return {
-            x: (e.clientX - rect.left) / zoomScale,
-            y: (e.clientY - rect.top) / zoomScale
-        };
+        return { x: (e.clientX - rect.left) / zoomScale, y: (e.clientY - rect.top) / zoomScale };
     };
 
     const handleMouseDown = (e: ReactMouseEvent) => {
         if (activeTool === 'pan') {
-            // Unfocus active text if clicking canvas while in pan
             if (activeTextAnnotationId) setActiveTextAnnotationId(null);
             return;
         }
 
         if (activeTextAnnotationId) {
             setActiveTextAnnotationId(null);
-            if (activeTool === 'type' || activeTool === 'comment') {
-                return; // Just unfocus, don't create a new one
-            }
+            if (activeTool === 'type' || activeTool === 'comment') return;
         }
 
         const pos = getMousePos(e);
 
         if (activeTool === 'select') {
-            if (activeTextAnnotationId) setActiveTextAnnotationId(null);
             useEditorStore.getState().setSelectedAnnotationIds([]);
             setSelectionBox({ startX: pos.x, startY: pos.y, endX: pos.x, endY: pos.y });
             return;
         }
-        
+
         const id = crypto.randomUUID();
-        
+
         if (activeTool === 'eraser') {
-            const clickedAnn = pageAnnotations.find(a => {
-                if (a.x !== undefined && a.y !== undefined && a.width !== undefined && a.height !== undefined) {
-                    return pos.x >= a.x && pos.x <= a.x + a.width && pos.y >= a.y && pos.y <= a.y + a.height;
+            const clickedAnn = pageAnnotations.find((a) => {
+                if (
+                    a.x !== undefined &&
+                    a.y !== undefined &&
+                    a.width !== undefined &&
+                    a.height !== undefined
+                ) {
+                    return (
+                        pos.x >= a.x && pos.x <= a.x + a.width && pos.y >= a.y && pos.y <= a.y + a.height
+                    );
                 }
                 if (a.points) {
-                    return a.points.some(p => Math.abs(p.x - pos.x) < eraserSize && Math.abs(p.y - pos.y) < eraserSize);
+                    return a.points.some(
+                        (p) =>
+                            Math.abs(p.x - pos.x) < eraserSize && Math.abs(p.y - pos.y) < eraserSize
+                    );
                 }
                 return false;
             });
@@ -531,14 +584,14 @@ const PdfPage = ({
         }
 
         if (activeTool === 'type' || activeTool === 'comment') {
-            e.preventDefault(); // Prevents the browser from stealing focus back to the body right after the new input mounts and calls .focus()
+            e.preventDefault();
             const newAnn: Annotation = {
                 id,
                 type: activeTool === 'type' ? 'text' : 'comment',
                 pageIndex: pageNumber,
                 x: pos.x,
                 y: pos.y,
-                width: 150, // default width
+                width: 150,
                 height: fontSize * 1.5,
                 color: activeTool === 'comment' ? '#e11d48' : textColor,
                 fontSize,
@@ -546,12 +599,10 @@ const PdfPage = ({
                 isBold: useEditorStore.getState().isBold,
                 isItalic: useEditorStore.getState().isItalic,
                 isUnderline: useEditorStore.getState().isUnderline,
-                text: ''
+                text: '',
             };
             addAnnotation(newAnn);
-            if (activeTool === 'type') {
-                setActiveTextAnnotationId(id);
-            }
+            if (activeTool === 'type') setActiveTextAnnotationId(id);
             return;
         }
 
@@ -565,7 +616,7 @@ const PdfPage = ({
                 pageIndex: pageNumber,
                 points: [pos],
                 color: activeTool === 'highlight' ? highlightColor : strokeColor,
-                thickness: activeTool === 'highlight' ? 16 : drawThickness
+                thickness: activeTool === 'highlight' ? 16 : drawThickness,
             });
         } else if (activeTool === 'shape') {
             addAnnotation({
@@ -579,32 +630,30 @@ const PdfPage = ({
                 height: 0,
                 color: strokeColor,
                 fillColor: fillColor,
-                thickness: drawThickness
+                thickness: drawThickness,
             });
         }
     };
 
     const handleMouseMove = (e: ReactMouseEvent) => {
         const pos = getMousePos(e);
-
         if (activeTool === 'select' && selectionBox) {
-            setSelectionBox(prev => prev ? { ...prev, endX: pos.x, endY: pos.y } : null);
+            setSelectionBox((prev) => (prev ? { ...prev, endX: pos.x, endY: pos.y } : null));
             return;
         }
-
         if (!isDrawing || !currentAnnotationId) return;
 
         if (activeTool === 'draw' || activeTool === 'highlight') {
-            const ann = pageAnnotations.find(a => a.id === currentAnnotationId);
+            const ann = pageAnnotations.find((a) => a.id === currentAnnotationId);
             if (ann && ann.points) {
                 updateAnnotation(currentAnnotationId, { points: [...ann.points, pos] });
             }
         } else if (activeTool === 'shape') {
-            const ann = pageAnnotations.find(a => a.id === currentAnnotationId);
+            const ann = pageAnnotations.find((a) => a.id === currentAnnotationId);
             if (ann && ann.x !== undefined && ann.y !== undefined) {
                 updateAnnotation(currentAnnotationId, {
                     width: pos.x - ann.x,
-                    height: pos.y - ann.y
+                    height: pos.y - ann.y,
                 });
             }
         }
@@ -617,276 +666,425 @@ const PdfPage = ({
             const minY = Math.min(selectionBox.startY, selectionBox.endY);
             const maxY = Math.max(selectionBox.startY, selectionBox.endY);
 
-            const selectedIds: string[] = [];
-            pageAnnotations.forEach(ann => {
-                let annMinX = Infinity, annMaxX = -Infinity, annMinY = Infinity, annMaxY = -Infinity;
-                if (ann.x !== undefined && ann.y !== undefined && ann.width !== undefined && ann.height !== undefined) {
-                    annMinX = ann.x;
-                    annMaxX = ann.x + ann.width;
-                    annMinY = ann.y;
-                    annMaxY = ann.y + ann.height;
+            const ids: string[] = [];
+            pageAnnotations.forEach((ann) => {
+                let aMinX = Infinity,
+                    aMaxX = -Infinity,
+                    aMinY = Infinity,
+                    aMaxY = -Infinity;
+                if (
+                    ann.x !== undefined &&
+                    ann.y !== undefined &&
+                    ann.width !== undefined &&
+                    ann.height !== undefined
+                ) {
+                    aMinX = ann.x;
+                    aMaxX = ann.x + ann.width;
+                    aMinY = ann.y;
+                    aMaxY = ann.y + ann.height;
                 } else if (ann.points && ann.points.length > 0) {
-                    ann.points.forEach(p => {
-                        if (p.x < annMinX) annMinX = p.x;
-                        if (p.x > annMaxX) annMaxX = p.x;
-                        if (p.y < annMinY) annMinY = p.y;
-                        if (p.y > annMaxY) annMaxY = p.y;
+                    ann.points.forEach((p) => {
+                        if (p.x < aMinX) aMinX = p.x;
+                        if (p.x > aMaxX) aMaxX = p.x;
+                        if (p.y < aMinY) aMinY = p.y;
+                        if (p.y > aMaxY) aMaxY = p.y;
                     });
                 } else if (ann.x !== undefined && ann.y !== undefined) {
-                    annMinX = ann.x;
-                    annMaxX = ann.x + 100;
-                    annMinY = ann.y;
-                    annMaxY = ann.y + 20;
+                    aMinX = ann.x;
+                    aMaxX = ann.x + 100;
+                    aMinY = ann.y;
+                    aMaxY = ann.y + 20;
                 }
-
-                if (annMinX <= maxX && annMaxX >= minX && annMinY <= maxY && annMaxY >= minY) {
-                    selectedIds.push(ann.id);
+                if (aMinX <= maxX && aMaxX >= minX && aMinY <= maxY && aMaxY >= minY) {
+                    ids.push(ann.id);
                 }
             });
-
-            if (selectedIds.length > 0) {
-                useEditorStore.getState().setSelectedAnnotationIds(selectedIds);
-            }
+            if (ids.length > 0) useEditorStore.getState().setSelectedAnnotationIds(ids);
             setSelectionBox(null);
             return;
         }
-
         setIsDrawing(false);
         setCurrentAnnotationId(null);
     };
 
     const getCursor = () => {
         switch (activeTool) {
-            case 'pan': return 'cursor-grab';
-            case 'draw': 
+            case 'pan':
+                return 'cursor-grab';
+            case 'draw':
             case 'shape':
-            case 'highlight': return 'cursor-crosshair';
-            case 'type': return 'cursor-text';
-            case 'eraser': return 'cursor-not-allowed';
-            default: return 'cursor-default';
+            case 'highlight':
+                return 'cursor-crosshair';
+            case 'type':
+            case 'comment':
+                return 'cursor-text';
+            case 'eraser':
+                return 'cursor-not-allowed';
+            default:
+                return 'cursor-default';
         }
     };
 
     return (
-        <div className="relative shadow-sm border border-slate-200 rounded-sm bg-white mb-6 mx-auto" style={{ width: viewport ? viewport.width : 'auto' }}>
-            {/* Base PDF Canvas */}
+        <div
+            ref={wrapperRef}
+            data-page={pageNumber}
+            className="relative shadow-md ring-1 ring-slate-300/40 bg-white mx-auto rounded-sm"
+            style={{ width: viewport ? viewport.width : 'auto' }}
+        >
+            {/* Page number badge */}
+            <div className="absolute -left-12 top-2 hidden md:flex flex-col items-center text-[10px] font-semibold text-slate-400 select-none">
+                <span>{pageNumber}</span>
+            </div>
+
             <canvas ref={pdfCanvasRef} className="block max-w-full" />
-            
-            {/* Native Text Layer (invisible text you can select) */}
-            <div 
-                ref={textLayerRef} 
+
+            <div
+                ref={textLayerRef}
                 className={clsx(
-                    "textLayer absolute inset-0 z-15", 
-                    (activeTool === 'select' || activeTool === 'highlight' || activeTool === 'type') ? "text-layer-active" : "pointer-events-none"
+                    'textLayer absolute inset-0 z-15',
+                    activeTool === 'select' || activeTool === 'highlight' || activeTool === 'type'
+                        ? 'text-layer-active'
+                        : 'pointer-events-none'
                 )}
-                style={{ 
-                    opacity: activeTool === 'highlight' ? 0.4 : 1
-                }} 
+                style={{ opacity: activeTool === 'highlight' ? 0.4 : 1 }}
                 onMouseDown={(e) => {
                     if (activeTextAnnotationId) {
-                        // Clicked off on text layer, unfocus current text box
                         useEditorStore.getState().setActiveTextAnnotationId(null);
                         if (activeTool === 'type' || activeTool === 'comment') {
                             if ((e.target as HTMLElement).tagName !== 'SPAN') {
-                                // Block new created immediately since we just clicked off
                                 e.stopPropagation();
                                 e.preventDefault();
                                 return;
                             }
                         }
                     }
-
                     if (activeTool === 'type') {
                         if ((e.target as HTMLElement).tagName === 'SPAN') {
                             const span = e.target as HTMLElement;
-                            const rect = span.getBoundingClientRect();
-                            const containerRect = textLayerRef.current?.getBoundingClientRect();
-                            if (!containerRect) return;
-
-                            const x = (rect.left - containerRect.left) / zoomScale;
-                            const y = (rect.top - containerRect.top) / zoomScale;
-                            const width = rect.width / zoomScale;
-                            const height = rect.height / zoomScale;
-                            
-                            const textContent = span.innerText || span.textContent || '';
-                            if (!textContent.trim()) return;
-
-                            const computedStyle = window.getComputedStyle(span);
-                            const currentZoom = zoomScale;
-                            const spanFontSize = parseFloat(computedStyle.fontSize) / currentZoom || 16;
-                            
-                            const whiteOutId = crypto.randomUUID();
+                            const r = span.getBoundingClientRect();
+                            const cr = textLayerRef.current?.getBoundingClientRect();
+                            if (!cr) return;
+                            const x = (r.left - cr.left) / zoomScale;
+                            const y = (r.top - cr.top) / zoomScale;
+                            const width = r.width / zoomScale;
+                            const height = r.height / zoomScale;
+                            const t = span.innerText || span.textContent || '';
+                            if (!t.trim()) return;
+                            const cs = window.getComputedStyle(span);
+                            const sFont = parseFloat(cs.fontSize) / zoomScale || 16;
+                            const woId = crypto.randomUUID();
                             addAnnotation({
-                                id: whiteOutId,
+                                id: woId,
                                 type: 'shape',
                                 shapeType: 'rectangle',
                                 pageIndex: pageNumber,
-                                x, y, width, height,
+                                x,
+                                y,
+                                width,
+                                height,
                                 color: 'transparent',
                                 fillColor: '#ffffff',
                             });
-
-                            const textAnnId = crypto.randomUUID();
+                            const taId = crypto.randomUUID();
                             addAnnotation({
-                                id: textAnnId,
+                                id: taId,
                                 type: 'text',
                                 pageIndex: pageNumber,
-                                x, y, width, height: Math.max(height, spanFontSize * 1.5),
-                                text: textContent,
-                                fontSize: spanFontSize,
-                                color: computedStyle.color,
-                                fontFamily: computedStyle.fontFamily,
-                                isBold: computedStyle.fontWeight === 'bold' || parseInt(computedStyle.fontWeight) >= 700,
-                                isItalic: computedStyle.fontStyle === 'italic',
-                                isUnderline: computedStyle.textDecoration.includes('underline')
+                                x,
+                                y,
+                                width,
+                                height: Math.max(height, sFont * 1.5),
+                                text: t,
+                                fontSize: sFont,
+                                color: cs.color,
+                                fontFamily: cs.fontFamily,
+                                isBold: cs.fontWeight === 'bold' || parseInt(cs.fontWeight) >= 700,
+                                isItalic: cs.fontStyle === 'italic',
+                                isUnderline: cs.textDecoration.includes('underline'),
                             });
-                            
-                            setActiveTextAnnotationId(textAnnId);
+                            setActiveTextAnnotationId(taId);
                             e.stopPropagation();
                             e.preventDefault();
                         }
                     }
                 }}
             />
-            
-            {/* Interactive Overlay Canvas for shapes/drawings */}
-            <canvas 
-                ref={overlayCanvasRef} 
-                className={`absolute inset-0 z-10 block max-w-full ${getCursor()}`}
-                style={{ pointerEvents: (activeTool === 'select') ? 'none' : 'auto' }}
+
+            <canvas
+                ref={overlayCanvasRef}
+                className={clsx('absolute inset-0 z-10 block max-w-full', getCursor())}
+                style={{ pointerEvents: activeTool === 'select' ? 'none' : 'auto' }}
                 onMouseDown={handleMouseDown}
                 onMouseMove={handleMouseMove}
                 onMouseUp={handleMouseUp}
                 onMouseLeave={handleMouseUp}
             />
 
-            {/* Live Text Overlay Layers */}
             <div className="absolute inset-0 z-20 pointer-events-none">
-                {pageAnnotations.filter(a => a.type === 'text' || a.type === 'comment').map(ann => (
-                    <TextAnnotationElement
-                        key={ann.id}
-                        ann={ann}
-                        isActive={activeTextAnnotationId === ann.id}
-                        isHoverable={activeTool === 'select' || activeTool === 'type' || activeTool === 'comment'}
-                        zoomScale={zoomScale}
-                        viewportWidth={viewport?.width || 800}
-                        removeAnnotation={removeAnnotation}
-                        updateAnnotation={updateAnnotation}
-                        setActiveTextAnnotationId={setActiveTextAnnotationId}
-                    />
-                ))}
+                {pageAnnotations
+                    .filter((a) => a.type === 'text' || a.type === 'comment')
+                    .map((ann) => (
+                        <TextAnnotationElement
+                            key={ann.id}
+                            ann={ann}
+                            isActive={activeTextAnnotationId === ann.id}
+                            isHoverable={
+                                activeTool === 'select' ||
+                                activeTool === 'type' ||
+                                activeTool === 'comment'
+                            }
+                            zoomScale={zoomScale}
+                            viewportWidth={viewport?.width || 800}
+                            removeAnnotation={removeAnnotation}
+                            updateAnnotation={updateAnnotation}
+                            setActiveTextAnnotationId={setActiveTextAnnotationId}
+                        />
+                    ))}
             </div>
         </div>
     );
 };
 
-export default function PdfCanvas({ fileUrl }: PdfCanvasProps) {
+// ─────────────────────────────────────────────────────────────────────
+// Top-level canvas
+// ─────────────────────────────────────────────────────────────────────
+const PdfCanvas = forwardRef<PdfCanvasHandle, PdfCanvasProps>(({ fileUrl, onPdfDocLoaded }, ref) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const [loading, setLoading] = useState(true);
-    const [numPages, setNumPages] = useState(0);
     const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
+    const [numPagesLocal, setNumPagesLocal] = useState(0);
+    const [firstPageSize, setFirstPageSize] = useState<{ width: number; height: number } | null>(null);
 
-    const { zoomScale, setZoomScale, activeTool } = useEditorStore();
+    const {
+        zoomScale,
+        setZoomScale,
+        activeTool,
+        setCurrentPage,
+        pageRotations,
+        fitMode,
+        setFitMode,
+    } = useEditorStore();
 
+    const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+
+    const setPageRef = useCallback((pageNumber: number, el: HTMLDivElement | null) => {
+        if (el) pageRefs.current.set(pageNumber, el);
+        else pageRefs.current.delete(pageNumber);
+    }, []);
+
+    // Imperative scroll-to-page
+    useImperativeHandle(ref, () => ({
+        scrollToPage(page: number) {
+            const el = pageRefs.current.get(page);
+            const container = containerRef.current;
+            if (el && container) {
+                const top = el.offsetTop - container.offsetTop - 24;
+                container.scrollTo({ top, behavior: 'smooth' });
+            }
+        },
+    }));
+
+    // Delete keyboard
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Backspace' || e.key === 'Delete') {
-                const activeEl = document.activeElement;
-                if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.hasAttribute('contenteditable'))) return;
-                
+                const ae = document.activeElement;
+                if (
+                    ae &&
+                    (ae.tagName === 'INPUT' ||
+                        ae.tagName === 'TEXTAREA' ||
+                        ae.hasAttribute('contenteditable'))
+                )
+                    return;
                 const { selectedAnnotationIds, removeAnnotations } = useEditorStore.getState();
-                if (selectedAnnotationIds.length > 0) {
-                    removeAnnotations(selectedAnnotationIds);
-                }
+                if (selectedAnnotationIds.length > 0) removeAnnotations(selectedAnnotationIds);
             }
         };
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);
     }, []);
 
+    // Load PDF
     useEffect(() => {
         if (!fileUrl) return;
-
-        const loadPdf = async () => {
+        let cancelled = false;
+        (async () => {
             setLoading(true);
             try {
                 const loadingTask = pdfjsLib.getDocument(fileUrl);
                 const pdf = await loadingTask.promise;
+                if (cancelled) return;
                 setPdfDoc(pdf);
-                setNumPages(pdf.numPages);
-            } catch (error) {
-                console.error('Error loading PDF:', error);
+                setNumPagesLocal(pdf.numPages);
+                onPdfDocLoaded(pdf);
+                const first = await pdf.getPage(1);
+                const vp = first.getViewport({ scale: 1 });
+                setFirstPageSize({ width: vp.width, height: vp.height });
+            } catch (e) {
+                console.error('Error loading PDF:', e);
             } finally {
-                setLoading(false);
+                if (!cancelled) setLoading(false);
             }
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [fileUrl, onPdfDocLoaded]);
+
+    // Apply fit mode → compute zoomScale
+    useEffect(() => {
+        const container = containerRef.current;
+        if (!container || !firstPageSize || fitMode === 'custom') return;
+
+        const compute = () => {
+            const cw = container.clientWidth - 80; // padding
+            const ch = container.clientHeight - 80;
+            let scale = 1;
+            if (fitMode === 'width') {
+                scale = cw / firstPageSize.width;
+            } else if (fitMode === 'page') {
+                scale = Math.min(cw / firstPageSize.width, ch / firstPageSize.height);
+            } else if (fitMode === 'auto') {
+                // Comfortable margin
+                scale = Math.min(cw / firstPageSize.width, 1.5);
+            }
+            scale = Math.max(0.25, Math.min(4, scale));
+            // bypass setZoomScale's auto-flip-to-custom
+            useEditorStore.setState({ zoomScale: scale });
         };
 
-        loadPdf();
-    }, [fileUrl]);
+        compute();
+        const ro = new ResizeObserver(compute);
+        ro.observe(container);
+        return () => ro.disconnect();
+    }, [fitMode, firstPageSize]);
 
-    // Native pinch-to-zoom / Ctrl+Scroll wheel
+    // Ctrl+wheel zoom
     useEffect(() => {
         const container = containerRef.current;
         if (!container) return;
-
-        const handleWheel = (e: WheelEvent) => {
+        const onWheel = (e: WheelEvent) => {
             if (e.ctrlKey) {
                 e.preventDefault();
                 const delta = e.deltaY > 0 ? -0.1 : 0.1;
-                setZoomScale(s => Math.min(3.0, Math.max(0.5, s + delta)));
+                setZoomScale((s) => Math.min(4, Math.max(0.25, s + delta)));
             }
         };
-
-        container.addEventListener('wheel', handleWheel, { passive: false });
-        return () => container.removeEventListener('wheel', handleWheel);
+        container.addEventListener('wheel', onWheel, { passive: false });
+        return () => container.removeEventListener('wheel', onWheel);
     }, [setZoomScale]);
 
-    const pages = Array.from(new Array(numPages), (el, index) => index + 1);
+    // Track current visible page
+    useEffect(() => {
+        const container = containerRef.current;
+        if (!container || !pdfDoc) return;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                let best: { page: number; ratio: number } | null = null;
+                entries.forEach((en) => {
+                    const p = parseInt(en.target.getAttribute('data-page') || '0', 10);
+                    if (!p) return;
+                    if (!best || en.intersectionRatio > best.ratio) {
+                        best = { page: p, ratio: en.intersectionRatio };
+                    }
+                });
+                if (best && best.ratio > 0.1) setCurrentPage(best.page);
+            },
+            { root: container, threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] }
+        );
+        // observe all current page wrappers
+        pageRefs.current.forEach((el) => observer.observe(el));
+        return () => observer.disconnect();
+    }, [pdfDoc, numPagesLocal, setCurrentPage]);
+
+    // Pan-tool: enable drag-to-scroll
+    useEffect(() => {
+        const container = containerRef.current;
+        if (!container) return;
+        if (activeTool !== 'pan') return;
+
+        let dragging = false;
+        let startX = 0,
+            startY = 0,
+            sl = 0,
+            st = 0;
+        const onMouseDown = (e: MouseEvent) => {
+            dragging = true;
+            startX = e.clientX;
+            startY = e.clientY;
+            sl = container.scrollLeft;
+            st = container.scrollTop;
+            container.style.cursor = 'grabbing';
+        };
+        const onMouseMove = (e: MouseEvent) => {
+            if (!dragging) return;
+            container.scrollLeft = sl - (e.clientX - startX);
+            container.scrollTop = st - (e.clientY - startY);
+        };
+        const onMouseUp = () => {
+            dragging = false;
+            container.style.cursor = 'grab';
+        };
+        container.addEventListener('mousedown', onMouseDown);
+        document.addEventListener('mousemove', onMouseMove);
+        document.addEventListener('mouseup', onMouseUp);
+        container.style.cursor = 'grab';
+        return () => {
+            container.removeEventListener('mousedown', onMouseDown);
+            document.removeEventListener('mousemove', onMouseMove);
+            document.removeEventListener('mouseup', onMouseUp);
+            container.style.cursor = '';
+        };
+    }, [activeTool]);
+
+    // When current search hit changes, scroll to that page
+    const currentSearchIndex = useEditorStore((s) => s.currentSearchIndex);
+    const searchHits = useEditorStore((s) => s.searchHits);
+    useEffect(() => {
+        if (currentSearchIndex < 0 || !searchHits[currentSearchIndex]) return;
+        const target = searchHits[currentSearchIndex];
+        const el = pageRefs.current.get(target.pageIndex);
+        const container = containerRef.current;
+        if (el && container) {
+            const top = el.offsetTop - container.offsetTop - 24;
+            container.scrollTo({ top, behavior: 'smooth' });
+        }
+    }, [currentSearchIndex, searchHits]);
+
+    const pages = Array.from({ length: numPagesLocal }, (_, i) => i + 1);
 
     return (
-        <div 
+        <div
             className={clsx(
-                "absolute inset-0 flex flex-col items-center overflow-auto pb-32 pt-8",
-                activeTool === 'pan' ? "cursor-grab" : ""
-            )} 
+                'absolute inset-0 overflow-auto py-8 px-4 flex flex-col items-center gap-6',
+                activeTool === 'pan' && 'cursor-grab'
+            )}
             ref={containerRef}
         >
             {loading ? (
                 <div className="flex flex-col items-center justify-center h-full m-auto mt-20">
                     <Loader2 className="w-10 h-10 animate-spin text-blue-600 mb-4" />
-                    <p className="text-slate-500 font-medium text-sm">Loading document...</p>
+                    <p className="text-slate-500 font-medium text-sm">Loading document…</p>
                 </div>
             ) : (
-                <div className="w-full flex flex-col items-center">
-                    {pdfDoc && pages.map(pageNumber => (
-                        <PdfPage 
-                            key={pageNumber} 
-                            pdfDoc={pdfDoc} 
-                            pageNumber={pageNumber} 
-                            zoomScale={zoomScale} 
-                        />
-                    ))}
-
-                    {/* Bottom Floating Bar */}
-                    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-white rounded-full shadow border border-slate-200 px-2 py-1.5 flex items-center gap-1 z-30">
-                        <button 
-                            className="p-1 text-slate-500 hover:bg-slate-100 rounded-full transition-colors"
-                            onClick={() => setZoomScale(s => Math.max(0.5, s - 0.25))}
-                        >
-                            <Minus size={14} />
-                        </button>
-                        <span className="text-[11px] font-medium text-slate-700 px-2 min-w-[40px] text-center">
-                            {Math.round(zoomScale * 100)}%
-                        </span>
-                        <button 
-                            className="p-1 text-slate-500 hover:bg-slate-100 rounded-full transition-colors"
-                            onClick={() => setZoomScale(s => Math.min(3.0, s + 0.25))}
-                        >
-                            <Plus size={14} />
-                        </button>
-                    </div>
-                </div>
+                <>
+                    {pdfDoc &&
+                        pages.map((pageNumber) => (
+                            <PdfPage
+                                key={pageNumber}
+                                pdfDoc={pdfDoc}
+                                pageNumber={pageNumber}
+                                zoomScale={zoomScale}
+                                rotation={pageRotations[pageNumber] || 0}
+                                pageRefSetter={setPageRef}
+                            />
+                        ))}
+                </>
             )}
         </div>
     );
-}
+});
+
+PdfCanvas.displayName = 'PdfCanvas';
+export default PdfCanvas;
