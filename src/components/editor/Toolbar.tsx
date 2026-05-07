@@ -46,7 +46,16 @@ export default function Toolbar() {
         redo,
         pastAnnotations,
         futureAnnotations,
+        signatureDataUrl,
+        setSignatureModalOpen,
     } = useEditorStore();
+
+    const onSelectTool = (id: ToolType) => {
+        setActiveTool(id);
+        if (id === 'signature' && !signatureDataUrl) {
+            setSignatureModalOpen(true);
+        }
+    };
 
     React.useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
@@ -83,7 +92,7 @@ export default function Toolbar() {
             const key = e.key.toLowerCase();
             if (map[key]) {
                 e.preventDefault();
-                setActiveTool(map[key]);
+                onSelectTool(map[key]);
             }
         };
 
@@ -129,7 +138,7 @@ export default function Toolbar() {
                         key={t.id}
                         tool={t}
                         active={activeTool === t.id}
-                        onClick={() => setActiveTool(t.id)}
+                        onClick={() => onSelectTool(t.id)}
                     />
                 ))}
             </div>
@@ -142,7 +151,7 @@ export default function Toolbar() {
                         <ToolButton
                             tool={t}
                             active={activeTool === t.id}
-                            onClick={() => setActiveTool(t.id)}
+                            onClick={() => onSelectTool(t.id)}
                             showLabel
                         />
                     </React.Fragment>

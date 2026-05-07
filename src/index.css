@@ -134,3 +134,13 @@ input[type='range']::-moz-range-thumb {
   background-clip: padding-box;
   border-radius: 999px;
 }
+
+/* Eraser tool: hide native cursor (we render a circle preview on the overlay canvas) */
+.cursor-none {
+  cursor: none;
+}
+
+/* Make the text layer obviously text-selectable when interactive */
+.text-layer-active > span {
+  cursor: text;
+}

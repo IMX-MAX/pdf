@@ -8,6 +8,7 @@ import PdfCanvas, { PdfCanvasHandle } from '@/components/editor/PdfCanvas';
 import LeftSidebar from '@/components/editor/LeftSidebar';
 import PropertiesPanel from '@/components/editor/PropertiesPanel';
 import StatusBar from '@/components/editor/StatusBar';
+import SignaturePad from '@/components/editor/SignaturePad';
 import { useAuth } from '@/contexts/AuthContext';
 import { useEditorStore } from '@/store/editorStore';
 import BrandLogo from '@/components/BrandLogo';
@@ -293,6 +294,9 @@ export default function Editor() {
 
             {/* ── Status bar ── */}
             <StatusBar onJumpToPage={jumpToPage} />
+
+            {/* ── Signature pad modal ── */}
+            <SignaturePad />
         </div>
     );
 }
