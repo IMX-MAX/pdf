@@ -88,6 +88,30 @@ const annotationBounds = (a: Annotation) => {
     return null;
 };
 
+type ResizeHandle = 'nw' | 'ne' | 'sw' | 'se';
+
+const RESIZE_HANDLE_SIZE = 8;
+
+const getResizeHandleAt = (
+    a: Annotation,
+    px: number,
+    py: number,
+    zoomScale: number
+): ResizeHandle | null => {
+    if (!['shape', 'signature', 'text', 'comment'].includes(a.type)) return null;
+    const b = annotationBounds(a);
+    if (!b) return null;
+    const hitRadius = RESIZE_HANDLE_SIZE / zoomScale;
+    const handles: { handle: ResizeHandle; x: number; y: number }[] = [
+        { handle: 'nw', x: b.x, y: b.y },
+        { handle: 'ne', x: b.x + b.w, y: b.y },
+        { handle: 'sw', x: b.x, y: b.y + b.h },
+        { handle: 'se', x: b.x + b.w, y: b.y + b.h },
+    ];
+    const hit = handles.find((h) => Math.abs(px - h.x) <= hitRadius && Math.abs(py - h.y) <= hitRadius);
+    return hit?.handle || null;
+};
+
 const hitTestAnnotation = (
     a: Annotation,
     px: number,
@@ -157,6 +181,11 @@ const hitTestAnnotation = (
         if (!b) return false;
         return px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h;
     }
+    if (a.type === 'text' || a.type === 'comment') {
+        const b = annotationBounds(a);
+        if (!b) return false;
+        return px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h;
+    }
     return false;
 };
 
@@ -167,6 +196,39 @@ const moveAnnotationBy = (a: Annotation, dx: number, dy: number): Partial<Annota
     if (a.points) partial.points = a.points.map((p) => ({ x: p.x + dx, y: p.y + dy }));
     if (a.rects) partial.rects = a.rects.map((r) => ({ ...r, x: r.x + dx, y: r.y + dy }));
     return partial;
+};
+
+const resizeAnnotationFromHandle = (
+    a: Annotation,
+    handle: ResizeHandle,
+    dx: number,
+    dy: number
+): Partial<Annotation> => {
+    const x = a.x || 0;
+    const y = a.y || 0;
+    const width = a.width || annotationBounds(a)?.w || 1;
+    const height = a.height || annotationBounds(a)?.h || 1;
+    let nextX = x;
+    let nextY = y;
+    let nextWidth = width;
+    let nextHeight = height;
+
+    if (handle.includes('e')) nextWidth = width + dx;
+    if (handle.includes('s')) nextHeight = height + dy;
+    if (handle.includes('w')) {
+        nextX = x + dx;
+        nextWidth = width - dx;
+    }
+    if (handle.includes('n')) {
+        nextY = y + dy;
+        nextHeight = height - dy;
+    }
+
+    const minSize = a.type === 'signature' ? 20 : 8;
+    if (Math.abs(nextWidth) < minSize) nextWidth = Math.sign(nextWidth || 1) * minSize;
+    if (Math.abs(nextHeight) < minSize) nextHeight = Math.sign(nextHeight || 1) * minSize;
+
+    return { x: nextX, y: nextY, width: nextWidth, height: nextHeight };
 };
 
 // ─────────────────────────────────────────────────────────────────────
@@ -191,14 +253,53 @@ const TextAnnotationElement = ({
     updateAnnotation: (id: string, partial: Partial<Annotation>, saveHistory?: boolean) => void;
     setActiveTextAnnotationId: (id: string | null) => void;
 }) => {
+    const rootRef = useRef<HTMLDivElement>(null);
     const textRef = useRef(ann.text || '');
     const [isEditing, setIsEditing] = useState(false);
 
     const [isDragging, setIsDragging] = useState(false);
     const dragStartPos = useRef({ x: 0, y: 0, initialAnnX: 0, initialAnnY: 0 });
+    const [resizeHandle, setResizeHandle] = useState<ResizeHandle | null>(null);
+    const resizeStart = useRef({
+        x: 0,
+        y: 0,
+        initialX: 0,
+        initialY: 0,
+        initialWidth: 0,
+        initialHeight: 0,
+    });
+    const commitText = useCallback(() => {
+        const val = textRef.current;
+        setIsEditing(false);
+        if (!val.trim() && !ann.text) removeAnnotation(ann.id);
+        else if (val !== ann.text) updateAnnotation(ann.id, { text: val }, true);
+    }, [ann.id, ann.text, removeAnnotation, updateAnnotation]);
+
     useEffect(() => {
-        if (!isActive) setIsEditing(false);
-    }, [isActive]);
+        if (!isActive) {
+            setIsEditing(false);
+            return;
+        }
+        if (!ann.text) setIsEditing(true);
+    }, [ann.text, isActive]);
+
+    useEffect(() => {
+        textRef.current = ann.text || '';
+    }, [ann.text]);
+
+    useEffect(() => {
+        if (!isEditing) return;
+        const handlePointerDown = (e: MouseEvent) => {
+            const root = rootRef.current;
+            if (!root || root.contains(e.target as Node)) return;
+            commitText();
+            setActiveTextAnnotationId(ann.id);
+            e.preventDefault();
+            e.stopPropagation();
+        };
+        document.addEventListener('mousedown', handlePointerDown, true);
+        return () => document.removeEventListener('mousedown', handlePointerDown, true);
+    }, [ann.id, commitText, isEditing, setActiveTextAnnotationId]);
 
     useEffect(() => {
         const handleGlobalMouseMove = (e: MouseEvent) => {
@@ -214,24 +315,103 @@ const TextAnnotationElement = ({
                     false
                 );
             }
+            if (resizeHandle) {
+                const dx = (e.clientX - resizeStart.current.x) / zoomScale;
+                const dy = (e.clientY - resizeStart.current.y) / zoomScale;
+                let nextX = resizeStart.current.initialX;
+                let nextY = resizeStart.current.initialY;
+                let nextWidth = resizeStart.current.initialWidth;
+                let nextHeight = resizeStart.current.initialHeight;
+
+                if (resizeHandle.includes('e')) nextWidth = resizeStart.current.initialWidth + dx;
+                if (resizeHandle.includes('s')) nextHeight = resizeStart.current.initialHeight + dy;
+                if (resizeHandle.includes('w')) {
+                    nextX = resizeStart.current.initialX + dx;
+                    nextWidth = resizeStart.current.initialWidth - dx;
+                }
+                if (resizeHandle.includes('n')) {
+                    nextY = resizeStart.current.initialY + dy;
+                    nextHeight = resizeStart.current.initialHeight - dy;
+                }
+
+                nextWidth = Math.max(40, nextWidth);
+                nextHeight = Math.max((ann.fontSize || 16) * 1.5, nextHeight);
+                updateAnnotation(
+                    ann.id,
+                    { x: nextX, y: nextY, width: nextWidth, height: nextHeight },
+                    false
+                );
+            }
         };
         const handleGlobalMouseUp = (e: MouseEvent) => {
             if (isDragging) {
                 setIsDragging(false);
                 const dx = (e.clientX - dragStartPos.current.x) / zoomScale;
                 const dy = (e.clientY - dragStartPos.current.y) / zoomScale;
+                const nextX = dragStartPos.current.initialAnnX + dx;
+                const nextY = dragStartPos.current.initialAnnY + dy;
                 updateAnnotation(
                     ann.id,
                     {
-                        x: dragStartPos.current.initialAnnX + dx,
-                        y: dragStartPos.current.initialAnnY + dy,
+                        x: nextX,
+                        y: nextY,
                     },
-                    true
+                    false
                 );
+                if (
+                    nextX !== dragStartPos.current.initialAnnX ||
+                    nextY !== dragStartPos.current.initialAnnY
+                ) {
+                    useEditorStore.setState((state) => ({
+                        pastAnnotations: [
+                            ...state.pastAnnotations,
+                            state.annotations.map((a) =>
+                                a.id === ann.id
+                                    ? {
+                                          ...a,
+                                          x: dragStartPos.current.initialAnnX,
+                                          y: dragStartPos.current.initialAnnY,
+                                      }
+                                    : a
+                            ),
+                        ],
+                        futureAnnotations: [],
+                    }));
+                }
+            }
+            if (resizeHandle) {
+                setResizeHandle(null);
+                const latest = useEditorStore.getState().annotations.find((a) => a.id === ann.id);
+                if (latest) {
+                    const moved =
+                        latest.x !== resizeStart.current.initialX ||
+                        latest.y !== resizeStart.current.initialY ||
+                        latest.width !== resizeStart.current.initialWidth ||
+                        latest.height !== resizeStart.current.initialHeight;
+                    if (moved) {
+                        useEditorStore.setState((state) => ({
+                            pastAnnotations: [
+                                ...state.pastAnnotations,
+                                state.annotations.map((a) =>
+                                    a.id === ann.id
+                                        ? {
+                                              ...a,
+                                              x: resizeStart.current.initialX,
+                                              y: resizeStart.current.initialY,
+                                              width: resizeStart.current.initialWidth,
+                                              height: resizeStart.current.initialHeight,
+                                          }
+                                        : a
+                                ),
+                            ],
+                            futureAnnotations: [],
+                        }));
+                    }
+                }
             }
         };
 
-        if (isDragging) {
+        if (isDragging || resizeHandle) {
             document.addEventListener('mousemove', handleGlobalMouseMove);
             document.addEventListener('mouseup', handleGlobalMouseUp);
         }
@@ -239,7 +419,7 @@ const TextAnnotationElement = ({
             document.removeEventListener('mousemove', handleGlobalMouseMove);
             document.removeEventListener('mouseup', handleGlobalMouseUp);
         };
-    }, [isDragging, zoomScale, ann.id, updateAnnotation]);
+    }, [ann.fontSize, ann.id, isDragging, resizeHandle, updateAnnotation, zoomScale]);
 
     const handleMouseDown = (e: ReactMouseEvent) => {
         if (!isHoverable) return;
@@ -260,8 +440,25 @@ const TextAnnotationElement = ({
         }
     };
 
+    const handleResizeMouseDown = (handle: ResizeHandle) => (e: ReactMouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setActiveTextAnnotationId(ann.id);
+        setIsEditing(false);
+        setResizeHandle(handle);
+        resizeStart.current = {
+            x: e.clientX,
+            y: e.clientY,
+            initialX: ann.x || 0,
+            initialY: ann.y || 0,
+            initialWidth: ann.width || 180,
+            initialHeight: ann.height || (ann.fontSize || 16) * 1.5,
+        };
+    };
+
     return (
         <div
+            ref={rootRef}
             className={clsx(
                 'absolute flex flex-col items-start group',
                 isHoverable
@@ -281,12 +478,7 @@ const TextAnnotationElement = ({
                         e.stopPropagation();
                         setIsEditing(true);
                     }}
-                    onBlur={() => {
-                        setIsEditing(false);
-                        const val = textRef.current;
-                        if (!val.trim() && !ann.text) removeAnnotation(ann.id);
-                        else if (val !== ann.text) updateAnnotation(ann.id, { text: val }, true);
-                    }}
+                    onBlur={commitText}
                     onMouseDown={(e) => {
                         if (isEditing) e.stopPropagation();
                     }}
@@ -310,7 +502,8 @@ const TextAnnotationElement = ({
                         fontStyle: ann.isItalic ? 'italic' : 'normal',
                         textDecoration: ann.isUnderline ? 'underline' : 'none',
                         lineHeight: 1.4,
-                        minHeight: `${(ann.fontSize || 16) * 1.5 * zoomScale}px`,
+                        width: `${(ann.width || 180) * zoomScale}px`,
+                        minHeight: `${(ann.height || (ann.fontSize || 16) * 1.5) * zoomScale}px`,
                         padding: '4px 8px',
                         maxWidth: `${Math.max(200, viewportWidth - (ann.x || 0) * zoomScale - 40)}px`,
                     }}
@@ -333,10 +526,22 @@ const TextAnnotationElement = ({
                 />
                 {isActive && (
                     <>
-                        <div className="absolute -top-1.5 -left-1.5 w-2.5 h-2.5 bg-blue-500 rounded-full ring-2 ring-white" />
-                        <div className="absolute -top-1.5 -right-1.5 w-2.5 h-2.5 bg-blue-500 rounded-full ring-2 ring-white" />
-                        <div className="absolute -bottom-1.5 -left-1.5 w-2.5 h-2.5 bg-blue-500 rounded-full ring-2 ring-white" />
-                        <div className="absolute -bottom-1.5 -right-1.5 w-2.5 h-2.5 bg-blue-500 rounded-full ring-2 ring-white" />
+                        <div
+                            className="absolute -top-1.5 -left-1.5 w-2.5 h-2.5 bg-blue-500 rounded-full ring-2 ring-white cursor-nwse-resize"
+                            onMouseDown={handleResizeMouseDown('nw')}
+                        />
+                        <div
+                            className="absolute -top-1.5 -right-1.5 w-2.5 h-2.5 bg-blue-500 rounded-full ring-2 ring-white cursor-nesw-resize"
+                            onMouseDown={handleResizeMouseDown('ne')}
+                        />
+                        <div
+                            className="absolute -bottom-1.5 -left-1.5 w-2.5 h-2.5 bg-blue-500 rounded-full ring-2 ring-white cursor-nesw-resize"
+                            onMouseDown={handleResizeMouseDown('sw')}
+                        />
+                        <div
+                            className="absolute -bottom-1.5 -right-1.5 w-2.5 h-2.5 bg-blue-500 rounded-full ring-2 ring-white cursor-nwse-resize"
+                            onMouseDown={handleResizeMouseDown('se')}
+                        />
                     </>
                 )}
             </div>
@@ -424,6 +629,14 @@ const PdfPage = ({
         startX: number;
         startY: number;
         originals: Record<string, Annotation>;
+    } | null>(null);
+    const [resizingSelection, setResizingSelection] = useState(false);
+    const resizeRef = useRef<{
+        startX: number;
+        startY: number;
+        handle: ResizeHandle;
+        id: string;
+        original: Annotation;
     } | null>(null);
 
     // Track shift key for shape constraints
@@ -735,6 +948,24 @@ const PdfPage = ({
                 b.w * zoomScale + 8,
                 b.h * zoomScale + 8
             );
+            if (['shape', 'signature'].includes(ann.type)) {
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#3b82f6';
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                const size = RESIZE_HANDLE_SIZE;
+                [
+                    [b.x, b.y],
+                    [b.x + b.w, b.y],
+                    [b.x, b.y + b.h],
+                    [b.x + b.w, b.y + b.h],
+                ].forEach(([hx, hy]) => {
+                    const sx = hx * zoomScale - size / 2;
+                    const sy = hy * zoomScale - size / 2;
+                    ctx.fillRect(sx, sy, size, size);
+                    ctx.strokeRect(sx, sy, size, size);
+                });
+            }
             ctx.restore();
         });
 
@@ -762,9 +993,9 @@ const PdfPage = ({
         pendingEraseIds,
     ]);
 
-    // ── Native text-highlight handler (drives the highlight tool) ──
+    // ── Native text-highlight handler (drives the highlight + select tools) ──
     useEffect(() => {
-        if (activeTool !== 'highlight') return;
+        if (activeTool !== 'highlight' && activeTool !== 'select') return;
 
         const handleMouseUpGlobal = () => {
             const selection = window.getSelection();
@@ -850,6 +1081,26 @@ const PdfPage = ({
 
         // ── SELECT ──
         if (activeTool === 'select') {
+            const resizeTarget = [...pageAnnotations]
+                .reverse()
+                .find((a) => selectedAnnotationIds.includes(a.id) && getResizeHandleAt(a, pos.x, pos.y, zoomScale));
+            if (resizeTarget) {
+                const handle = getResizeHandleAt(resizeTarget, pos.x, pos.y, zoomScale);
+                if (handle) {
+                    setSelectedAnnotationIds([resizeTarget.id]);
+                    setResizingSelection(true);
+                    resizeRef.current = {
+                        startX: pos.x,
+                        startY: pos.y,
+                        handle,
+                        id: resizeTarget.id,
+                        original: resizeTarget,
+                    };
+                    e.preventDefault();
+                    return;
+                }
+            }
+
             const hit = [...pageAnnotations]
                 .reverse()
                 .find((a) => hitTestAnnotation(a, pos.x, pos.y, 6));
@@ -997,6 +1248,23 @@ const PdfPage = ({
 
         if (activeTool === 'eraser') setCursorPos(pos);
 
+        // Resize selected annotation
+        if (resizingSelection && resizeRef.current) {
+            const dx = pos.x - resizeRef.current.startX;
+            const dy = pos.y - resizeRef.current.startY;
+            updateAnnotation(
+                resizeRef.current.id,
+                resizeAnnotationFromHandle(
+                    resizeRef.current.original,
+                    resizeRef.current.handle,
+                    dx,
+                    dy
+                ),
+                false
+            );
+            return;
+        }
+
         // Drag selected annotations
         if (draggingIds.length > 0 && dragRef.current) {
             const dx = pos.x - dragRef.current.startX;
@@ -1052,6 +1320,32 @@ const PdfPage = ({
 
     // ── Mouse up ──
     const handleMouseUp = () => {
+        // End resize; commit a single history entry using the pre-resize annotation as undo state.
+        if (resizingSelection && resizeRef.current) {
+            const original = resizeRef.current.original;
+            const moved = useEditorStore.getState().annotations.some((a) => {
+                if (a.id !== resizeRef.current!.id) return false;
+                return (
+                    a.x !== original.x ||
+                    a.y !== original.y ||
+                    a.width !== original.width ||
+                    a.height !== original.height
+                );
+            });
+            if (moved) {
+                useEditorStore.setState((state) => ({
+                    pastAnnotations: [
+                        ...state.pastAnnotations,
+                        state.annotations.map((a) => (a.id === original.id ? original : a)),
+                    ],
+                    futureAnnotations: [],
+                }));
+            }
+            setResizingSelection(false);
+            resizeRef.current = null;
+            return;
+        }
+
         // End drag-to-move; commit a single history entry if anything moved
         if (draggingIds.length > 0 && dragRef.current) {
             const moved = useEditorStore.getState().annotations.some((a) => {

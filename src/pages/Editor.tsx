@@ -22,6 +22,7 @@ import {
     ChevronDown,
     Search,
     PanelLeftOpen,
+    PanelRightOpen,
 } from 'lucide-react';
 import { LocalPdf } from './Dashboard';
 
@@ -38,6 +39,7 @@ export default function Editor() {
         setNumPages,
         setLeftSidebarTab,
         setLeftSidebarOpen,
+        setRightPanelOpen,
         currentPage,
         nextSearchHit,
         prevSearchHit,
@@ -185,6 +187,15 @@ export default function Editor() {
                             title="Show pages"
                         >
                             <PanelLeftOpen size={15} />
+                        </button>
+                    )}
+                    {!rightPanelOpen && (
+                        <button
+                            onClick={() => setRightPanelOpen(true)}
+                            className="p-1.5 text-slate-500 hover:bg-slate-100 rounded-md"
+                            title="Show properties"
+                        >
+                            <PanelRightOpen size={15} />
                         </button>
                     )}
                     <div className="flex flex-col min-w-0 ml-1">
