@@ -9,7 +9,7 @@ export default function Landing() {
     const navigate = useNavigate();
 
     return (
-        <div className="min-h-screen bg-white text-slate-900 font-sans flex flex-col overflow-x-hidden">
+        <div className="min-h-screen bg-white text-slate-900 flex flex-col overflow-x-hidden">
             {/* Header */}
             <header className="h-20 border-b border-slate-100 px-6 lg:px-12 flex items-center justify-between sticky top-0 bg-white/90 backdrop-blur-md z-50">
                 <div className="flex items-center gap-10">
