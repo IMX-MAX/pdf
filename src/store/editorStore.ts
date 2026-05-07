@@ -20,6 +20,8 @@ export type AnnotationType =
     | 'comment'
     | 'signature';
 
+export type MarkupStyle = 'highlight' | 'underline' | 'strikethrough';
+
 export type FitMode = 'custom' | 'width' | 'page' | 'auto';
 export type LeftSidebarTab = 'pages' | 'outline' | 'search' | 'comments';
 
@@ -62,6 +64,12 @@ export interface Annotation {
     y?: number;
     width?: number;
     height?: number;
+    /** Markup variant for text-highlight annotations */
+    markupStyle?: MarkupStyle;
+    /** Image data-URL (signatures, stamps) */
+    imageDataUrl?: string;
+    /** Stroke / fill opacity (0–1) */
+    opacity?: number;
     /** ISO timestamp – created at */
     createdAt?: string;
     /** Author tag (used for comments) */
@@ -76,13 +84,19 @@ export interface EditorState {
     strokeColor: string;
     fillColor: string;
     highlightColor: string;
+    markupStyle: MarkupStyle;
     drawThickness: number;
+    drawOpacity: number;
     fontSize: number;
     textColor: string;
     fontFamily: string;
     isBold: boolean;
     isItalic: boolean;
     isUnderline: boolean;
+
+    // ── Signature ────────────────────────────────────────────
+    signatureDataUrl: string | null;
+    signatureModalOpen: boolean;
 
     // ── Document / view state ────────────────────────────────
     zoomScale: number;
@@ -115,13 +129,19 @@ export interface EditorState {
     setStrokeColor: (color: string) => void;
     setFillColor: (color: string) => void;
     setHighlightColor: (color: string) => void;
+    setMarkupStyle: (style: MarkupStyle) => void;
     setDrawThickness: (thickness: number) => void;
+    setDrawOpacity: (opacity: number) => void;
     setFontSize: (size: number) => void;
     setTextColor: (color: string) => void;
     setFontFamily: (family: string) => void;
     setIsBold: (bold: boolean) => void;
     setIsItalic: (italic: boolean) => void;
     setIsUnderline: (underline: boolean) => void;
+
+    // ── Setters: signature ───────────────────────────────────
+    setSignatureDataUrl: (dataUrl: string | null) => void;
+    setSignatureModalOpen: (open: boolean) => void;
 
     // ── Setters: view ────────────────────────────────────────
     setZoomScale: (scale: number | ((prev: number) => number)) => void;
@@ -161,18 +181,24 @@ export interface EditorState {
 export const useEditorStore = create<EditorState>((set) => ({
     // tools
     activeTool: 'select',
-    eraserSize: 10,
+    eraserSize: 16,
     shapeType: 'rectangle',
     strokeColor: '#0F172A',
     fillColor: 'transparent',
     highlightColor: '#FDE68A',
+    markupStyle: 'highlight',
     drawThickness: 2,
+    drawOpacity: 1,
     fontSize: 16,
     textColor: '#0F172A',
     fontFamily: 'sans-serif',
     isBold: false,
     isItalic: false,
     isUnderline: false,
+
+    // signature
+    signatureDataUrl: null,
+    signatureModalOpen: false,
 
     // view
     zoomScale: 1.25,
@@ -205,13 +231,19 @@ export const useEditorStore = create<EditorState>((set) => ({
     setStrokeColor: (color) => set({ strokeColor: color }),
     setFillColor: (color) => set({ fillColor: color }),
     setHighlightColor: (color) => set({ highlightColor: color }),
+    setMarkupStyle: (style) => set({ markupStyle: style }),
     setDrawThickness: (thickness) => set({ drawThickness: thickness }),
+    setDrawOpacity: (opacity) => set({ drawOpacity: Math.max(0, Math.min(1, opacity)) }),
     setFontSize: (size) => set({ fontSize: size }),
     setTextColor: (color) => set({ textColor: color }),
     setFontFamily: (family) => set({ fontFamily: family }),
     setIsBold: (bold) => set({ isBold: bold }),
     setIsItalic: (italic) => set({ isItalic: italic }),
     setIsUnderline: (underline) => set({ isUnderline: underline }),
+
+    // signature setters
+    setSignatureDataUrl: (dataUrl) => set({ signatureDataUrl: dataUrl }),
+    setSignatureModalOpen: (open) => set({ signatureModalOpen: open }),
 
     // view setters
     setZoomScale: (scale) =>
