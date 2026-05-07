@@ -269,7 +269,7 @@ function ToolProperties(props: any) {
                                 className={clsx(
                                     'flex flex-col items-center justify-center gap-1 py-2 rounded-md border text-[10px] transition-colors',
                                     shapeType === id
-                                        ? 'border-blue-400 bg-blue-50 text-blue-600'
+                                        ? 'border-slate-900 bg-slate-100 text-slate-900'
                                         : 'border-slate-200 hover:bg-slate-50 text-slate-600'
                                 )}
                             >
@@ -290,7 +290,7 @@ function ToolProperties(props: any) {
                             className={clsx(
                                 'flex-1 px-2 py-1 text-[11px] rounded-md border',
                                 fillColor === 'transparent'
-                                    ? 'border-blue-400 bg-blue-50 text-blue-600'
+                                    ? 'border-slate-900 bg-slate-100 text-slate-900'
                                     : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                             )}
                         >
@@ -317,7 +317,7 @@ function ToolProperties(props: any) {
                     <select
                         value={fontFamily}
                         onChange={(e) => setFontFamily(e.target.value)}
-                        className="w-full text-xs border border-slate-200 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 mb-2"
+                        className="w-full text-xs border border-slate-200 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-slate-200 focus:border-slate-900 mb-2"
                     >
                         {FONT_FAMILIES.map((f) => (
                             <option key={f.value} value={f.value}>
@@ -331,7 +331,7 @@ function ToolProperties(props: any) {
                             className={clsx(
                                 'flex-1 flex items-center justify-center py-1.5 rounded-md border',
                                 isBold
-                                    ? 'border-blue-400 bg-blue-50 text-blue-600'
+                                    ? 'border-slate-900 bg-slate-100 text-slate-900'
                                     : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                             )}
                         >
@@ -342,7 +342,7 @@ function ToolProperties(props: any) {
                             className={clsx(
                                 'flex-1 flex items-center justify-center py-1.5 rounded-md border',
                                 isItalic
-                                    ? 'border-blue-400 bg-blue-50 text-blue-600'
+                                    ? 'border-slate-900 bg-slate-100 text-slate-900'
                                     : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                             )}
                         >
@@ -353,7 +353,7 @@ function ToolProperties(props: any) {
                             className={clsx(
                                 'flex-1 flex items-center justify-center py-1.5 rounded-md border',
                                 isUnderline
-                                    ? 'border-blue-400 bg-blue-50 text-blue-600'
+                                    ? 'border-slate-900 bg-slate-100 text-slate-900'
                                     : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                             )}
                         >
@@ -431,7 +431,7 @@ function SelectedAnnotationProps({
                                 className={clsx(
                                     'flex-1 flex items-center justify-center py-1.5 rounded-md border',
                                     ann.isBold
-                                        ? 'border-blue-400 bg-blue-50 text-blue-600'
+                                        ? 'border-slate-900 bg-slate-100 text-slate-900'
                                         : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                                 )}
                             >
@@ -442,7 +442,7 @@ function SelectedAnnotationProps({
                                 className={clsx(
                                     'flex-1 flex items-center justify-center py-1.5 rounded-md border',
                                     ann.isItalic
-                                        ? 'border-blue-400 bg-blue-50 text-blue-600'
+                                        ? 'border-slate-900 bg-slate-100 text-slate-900'
                                         : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                                 )}
                             >
@@ -453,7 +453,7 @@ function SelectedAnnotationProps({
                                 className={clsx(
                                     'flex-1 flex items-center justify-center py-1.5 rounded-md border',
                                     ann.isUnderline
-                                        ? 'border-blue-400 bg-blue-50 text-blue-600'
+                                        ? 'border-slate-900 bg-slate-100 text-slate-900'
                                         : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                                 )}
                             >
@@ -498,7 +498,7 @@ function SelectedAnnotationProps({
                                     className={clsx(
                                         'flex-1 px-2 py-1 text-[11px] rounded-md border',
                                         (ann.fillColor || 'transparent') === 'transparent'
-                                            ? 'border-blue-400 bg-blue-50 text-blue-600'
+                                            ? 'border-slate-900 bg-slate-100 text-slate-900'
                                             : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                                     )}
                                 >
@@ -569,7 +569,7 @@ function Swatches({
                     className={clsx(
                         'w-5 h-5 rounded-full border transition-all',
                         value.toLowerCase() === c.toLowerCase()
-                            ? 'ring-2 ring-blue-400 ring-offset-1 border-white'
+                            ? 'ring-2 ring-slate-700 ring-offset-1 border-white'
                             : 'border-slate-200 hover:scale-110'
                     )}
                     style={{ background: c }}
@@ -601,7 +601,7 @@ function ColorInput({
                 type="text"
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                className="flex-1 text-[11px] font-mono border border-slate-200 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400"
+                className="flex-1 text-[11px] font-mono border border-slate-200 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-slate-200 focus:border-slate-900"
             />
         </div>
     );
@@ -625,7 +625,7 @@ function Slider({
             max={max}
             value={value}
             onChange={(e) => onChange(Number(e.target.value))}
-            className="w-full accent-blue-600"
+            className="w-full accent-slate-900"
         />
     );
 }

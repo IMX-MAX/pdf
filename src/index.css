@@ -1,9 +1,32 @@
 @import "tailwindcss";
-@import url("https://api.fontshare.com/v2/css?f[]=satoshi@900,700,500,300,400&display=swap");
+
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/Satoshi-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/Satoshi-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/Satoshi-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
 
 @theme {
-  --color-primary: #3b82f6;
-  --color-primary-dark: #2563eb;
+  --color-primary: #0f1217;
+  --color-primary-dark: #090b0f;
   --color-bg-subtle: #f8fafc;
   --color-border: #e2e8f0;
 }
@@ -85,7 +108,7 @@ input[type='range']::-webkit-slider-thumb {
   appearance: none;
   height: 14px;
   width: 14px;
-  background: #2563eb;
+  background: #0f1217;
   border-radius: 50%;
   cursor: pointer;
   border: 2px solid #fff;
@@ -94,7 +117,7 @@ input[type='range']::-webkit-slider-thumb {
 input[type='range']::-moz-range-thumb {
   height: 14px;
   width: 14px;
-  background: #2563eb;
+  background: #0f1217;
   border-radius: 50%;
   cursor: pointer;
   border: 2px solid #fff;

@@ -1,7 +1,8 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { FileText, Grip, User } from 'lucide-react';
+import { Grip, User } from 'lucide-react';
+import BrandLogo from '@/components/BrandLogo';
 
 export default function Landing() {
     const { user } = useAuth();
@@ -13,8 +14,7 @@ export default function Landing() {
             <header className="h-20 border-b border-slate-100 px-6 lg:px-12 flex items-center justify-between sticky top-0 bg-white/90 backdrop-blur-md z-50">
                 <div className="flex items-center gap-10">
                     <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/')}>
-                        <FileText className="text-red-500 w-8 h-8" />
-                        <span className="text-2xl font-bold tracking-tight text-red-500">Nafen</span>
+                        <BrandLogo showWordmark imageClassName="h-7 md:h-8" />
                     </div>
                     <nav className="hidden lg:flex items-center gap-8 text-sm font-medium text-slate-600">
                         <a href="#" className="hover:text-slate-900 transition-colors">Products</a>
@@ -68,11 +68,11 @@ export default function Landing() {
             <main className="flex-1 max-w-7xl mx-auto w-full px-6 lg:px-12 py-20 lg:py-32 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
                 <div className="flex flex-col items-start gap-8">
                     <h1 className="text-5xl lg:text-7xl font-bold tracking-tight text-slate-900 leading-[1.1]">
-                        The new standard<br />for PDFs.
+                        Powerful editing<br />for every PDF.
                     </h1>
                     <p className="text-xl text-slate-600 max-w-md leading-relaxed">
-                        Transform your document workflow.<br />
-                        Create and edit documents in one connected platform.
+                        salantor pdf helps you review, annotate, and share files faster.<br />
+                        Keep every edit in one clean workspace.
                     </p>
                     <button 
                         onClick={() => navigate(user ? '/dashboard' : '/signup')}

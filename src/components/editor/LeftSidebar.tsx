@@ -54,7 +54,7 @@ export default function LeftSidebar({ pdfDoc, onJumpToPage }: LeftSidebarProps) 
             className={clsx(
                 'flex flex-col items-center justify-center gap-0.5 flex-1 py-2 text-[10px] font-medium transition-colors',
                 leftSidebarTab === id
-                    ? 'text-blue-600 bg-blue-50/70'
+                    ? 'text-slate-900 bg-slate-100'
                     : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
             )}
             title={label}
@@ -208,7 +208,7 @@ function PageThumbnail({
                 className={clsx(
                     'w-full aspect-[3/4] rounded-md overflow-hidden flex items-center justify-center transition-all',
                     isCurrent
-                        ? 'ring-2 ring-blue-500 shadow-md shadow-blue-500/10'
+                        ? 'ring-2 ring-slate-900 shadow-md shadow-slate-900/10'
                         : 'ring-1 ring-slate-200 group-hover:ring-slate-300 shadow-sm'
                 )}
             >
@@ -221,7 +221,7 @@ function PageThumbnail({
             <span
                 className={clsx(
                     'text-[10px] font-medium tabular-nums',
-                    isCurrent ? 'text-blue-600' : 'text-slate-500'
+                    isCurrent ? 'text-slate-900' : 'text-slate-500'
                 )}
             >
                 {pageNumber}
@@ -424,7 +424,7 @@ function SearchPanel({
                             if (e.key === 'Enter') runSearch();
                         }}
                         placeholder="Find in document"
-                        className="w-full pl-8 pr-7 py-1.5 text-xs border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400"
+                        className="w-full pl-8 pr-7 py-1.5 text-xs border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-200 focus:border-slate-900"
                     />
                     {searchQuery && (
                         <button
@@ -442,7 +442,7 @@ function SearchPanel({
                     <label className="inline-flex items-center gap-1 cursor-pointer">
                         <input
                             type="checkbox"
-                            className="accent-blue-600"
+                            className="accent-slate-900"
                             checked={searchCaseSensitive}
                             onChange={(e) => setSearchCaseSensitive(e.target.checked)}
                         />
@@ -451,7 +451,7 @@ function SearchPanel({
                     <label className="inline-flex items-center gap-1 cursor-pointer">
                         <input
                             type="checkbox"
-                            className="accent-blue-600"
+                            className="accent-slate-900"
                             checked={searchWholeWord}
                             onChange={(e) => setSearchWholeWord(e.target.checked)}
                         />
@@ -462,7 +462,7 @@ function SearchPanel({
                     <button
                         onClick={runSearch}
                         disabled={searching}
-                        className="px-2.5 py-1 text-[11px] font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-md disabled:opacity-50"
+                        className="px-2.5 py-1 text-[11px] font-medium bg-slate-900 hover:bg-slate-800 text-white rounded-md disabled:opacity-50"
                     >
                         {searching ? 'Searching…' : 'Search'}
                     </button>
@@ -500,7 +500,7 @@ function SearchPanel({
                         }}
                         className={clsx(
                             'w-full text-left px-3 py-2 border-b border-slate-100 hover:bg-slate-50 transition-colors',
-                            i === currentSearchIndex && 'bg-blue-50/60'
+                            i === currentSearchIndex && 'bg-slate-100'
                         )}
                     >
                         <div className="flex items-center justify-between mb-0.5">

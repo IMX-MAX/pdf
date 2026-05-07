@@ -5,6 +5,7 @@ import { account } from '@/lib/appwrite';
 import { listPdfsLocal, savePdfLocal, deletePdfLocal } from '@/lib/indexedDB';
 import { FileText, Search, Upload, FileEdit, LayoutTemplate, Star, MoreHorizontal, Loader2, X } from 'lucide-react';
 import { useDropzone } from 'react-dropzone';
+import BrandLogo from '@/components/BrandLogo';
 
 // Type for our local PDF document
 export interface LocalPdf {
@@ -95,8 +96,7 @@ export default function Dashboard() {
             {/* Header */}
             <header className="h-16 border-b border-slate-200 px-6 flex items-center justify-between bg-white sticky top-0 z-40">
                 <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/')}>
-                    <FileText className="text-red-500 w-6 h-6" />
-                    <span className="text-xl font-bold text-red-500 tracking-tight">Nafen</span>
+                    <BrandLogo showWordmark imageClassName="h-6" />
                 </div>
                 
                 <div className="flex-1 max-w-2xl mx-12">
@@ -107,7 +107,7 @@ export default function Dashboard() {
                             placeholder="Search" 
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all text-sm"
+                            className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200 transition-all text-sm"
                         />
                     </div>
                 </div>
@@ -128,20 +128,20 @@ export default function Dashboard() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
                     <button 
                         onClick={() => setUploadModalOpen(true)}
-                        className="flex flex-col items-center justify-center py-6 bg-white border border-slate-200 rounded-xl hover:shadow-md hover:border-blue-300 transition-all group"
+                        className="flex flex-col items-center justify-center py-6 bg-white border border-slate-200 rounded-xl hover:shadow-md hover:border-slate-300 transition-all group"
                     >
-                        <Upload className="w-6 h-6 text-slate-600 mb-2 group-hover:text-blue-500 transition-colors" />
+                        <Upload className="w-6 h-6 text-slate-600 mb-2 group-hover:text-slate-900 transition-colors" />
                         <span className="font-medium text-slate-800 text-sm">Upload a PDF</span>
                     </button>
                     <button 
                         onClick={() => setUploadModalOpen(true)}
-                        className="flex flex-col items-center justify-center py-6 bg-white border border-slate-200 rounded-xl hover:shadow-md hover:border-blue-300 transition-all group"
+                        className="flex flex-col items-center justify-center py-6 bg-white border border-slate-200 rounded-xl hover:shadow-md hover:border-slate-300 transition-all group"
                     >
-                        <FileEdit className="w-6 h-6 text-slate-600 mb-2 group-hover:text-blue-500 transition-colors" />
+                        <FileEdit className="w-6 h-6 text-slate-600 mb-2 group-hover:text-slate-900 transition-colors" />
                         <span className="font-medium text-slate-800 text-sm">Edit a PDF</span>
                     </button>
-                    <button className="flex flex-col items-center justify-center py-6 bg-white border border-slate-200 rounded-xl hover:shadow-md hover:border-blue-300 transition-all group">
-                        <LayoutTemplate className="w-6 h-6 text-slate-600 mb-2 group-hover:text-blue-500 transition-colors" />
+                    <button className="flex flex-col items-center justify-center py-6 bg-white border border-slate-200 rounded-xl hover:shadow-md hover:border-slate-300 transition-all group">
+                        <LayoutTemplate className="w-6 h-6 text-slate-600 mb-2 group-hover:text-slate-900 transition-colors" />
                         <span className="font-medium text-slate-800 text-sm">Find a template</span>
                     </button>
                 </div>
@@ -156,7 +156,7 @@ export default function Dashboard() {
                             onClick={() => setActiveTab('recent')}
                             className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors flex items-center gap-2 ${
                                 activeTab === 'recent' 
-                                    ? 'bg-blue-50 text-blue-700' 
+                                    ? 'bg-slate-900 text-white' 
                                     : 'text-slate-600 hover:bg-slate-100'
                             }`}
                         >
@@ -167,7 +167,7 @@ export default function Dashboard() {
                             onClick={() => setActiveTab('trending')}
                             className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors flex items-center gap-2 ${
                                 activeTab === 'trending' 
-                                    ? 'bg-blue-50 text-blue-700' 
+                                    ? 'bg-slate-900 text-white' 
                                     : 'text-slate-600 hover:bg-slate-100'
                             }`}
                         >
@@ -185,7 +185,7 @@ export default function Dashboard() {
                     {/* Document List */}
                     {loading ? (
                         <div className="flex items-center justify-center py-12">
-                            <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+                            <Loader2 className="w-8 h-8 animate-spin text-slate-900" />
                         </div>
                     ) : filteredPdfs.length === 0 ? (
                         <div className="text-center py-12 bg-white rounded-xl border border-slate-200 border-dashed">
@@ -253,18 +253,18 @@ export default function Dashboard() {
                             <div
                                 {...getRootProps()}
                                 className={`border-2 border-dashed rounded-xl p-10 flex flex-col items-center justify-center cursor-pointer transition-colors ${
-                                    isDragActive ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:border-blue-400 hover:bg-slate-50'
+                                    isDragActive ? 'border-slate-900 bg-slate-100' : 'border-slate-200 hover:border-slate-400 hover:bg-slate-50'
                                 } ${isUploading ? 'opacity-50 pointer-events-none' : ''}`}
                             >
                                 <input {...getInputProps()} />
                                 {isUploading ? (
                                     <>
-                                        <Loader2 className="w-10 h-10 text-blue-500 animate-spin mb-4" />
+                                        <Loader2 className="w-10 h-10 text-slate-900 animate-spin mb-4" />
                                         <p className="text-sm font-semibold text-slate-700">Uploading...</p>
                                     </>
                                 ) : (
                                     <>
-                                        <Upload className="w-10 h-10 text-blue-500 mb-4" />
+                                        <Upload className="w-10 h-10 text-slate-900 mb-4" />
                                         <p className="text-sm font-semibold text-slate-700 text-center">
                                             Drag & drop a PDF here, or click to select
                                         </p>

@@ -181,7 +181,7 @@ function ToolButton({
             className={clsx(
                 'group relative inline-flex items-center gap-1.5 px-2 py-1.5 rounded-md transition-colors',
                 active
-                    ? 'bg-white shadow-sm text-blue-600 ring-1 ring-blue-100'
+                    ? 'bg-white shadow-sm text-slate-900 ring-1 ring-slate-200'
                     : 'text-slate-600 hover:bg-white/80 hover:text-slate-900'
             )}
             title={`${tool.label} (${tool.shortcut})`}
