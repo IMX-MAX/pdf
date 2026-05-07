@@ -107,7 +107,7 @@ export default function Dashboard() {
                             placeholder="Search" 
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200 transition-all text-sm"
+                            className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200 transition-all text-sm font-['Satoshi']"
                         />
                     </div>
                 </div>
@@ -131,55 +131,55 @@ export default function Dashboard() {
                         className="flex flex-col items-center justify-center py-6 bg-white border border-slate-200 rounded-xl hover:shadow-md hover:border-slate-300 transition-all group"
                     >
                         <Upload className="w-6 h-6 text-slate-600 mb-2 group-hover:text-slate-900 transition-colors" />
-                        <span className="font-medium text-slate-800 text-sm">Upload a PDF</span>
+                        <span className="font-medium text-slate-800 text-sm font-['Satoshi']">Upload a PDF</span>
                     </button>
                     <button 
                         onClick={() => setUploadModalOpen(true)}
                         className="flex flex-col items-center justify-center py-6 bg-white border border-slate-200 rounded-xl hover:shadow-md hover:border-slate-300 transition-all group"
                     >
                         <FileEdit className="w-6 h-6 text-slate-600 mb-2 group-hover:text-slate-900 transition-colors" />
-                        <span className="font-medium text-slate-800 text-sm">Edit a PDF</span>
+                        <span className="font-medium text-slate-800 text-sm font-['Satoshi']">Edit a PDF</span>
                     </button>
                     <button className="flex flex-col items-center justify-center py-6 bg-white border border-slate-200 rounded-xl hover:shadow-md hover:border-slate-300 transition-all group">
                         <LayoutTemplate className="w-6 h-6 text-slate-600 mb-2 group-hover:text-slate-900 transition-colors" />
-                        <span className="font-medium text-slate-800 text-sm">Find a template</span>
+                        <span className="font-medium text-slate-800 text-sm font-['Satoshi']">Find a template</span>
                     </button>
                 </div>
 
                 {/* Suggested Documents Section */}
                 <div>
-                    <h2 className="text-xl font-bold text-slate-800 mb-4 tracking-tight">Suggested documents</h2>
+                    <h2 className="text-xl font-bold text-slate-800 mb-4 tracking-tight font-['Satoshi']">Suggested documents</h2>
                     
                     {/* Tabs */}
                     <div className="flex items-center gap-2 mb-6 border-b border-slate-200 pb-2">
                         <button 
                             onClick={() => setActiveTab('recent')}
-                            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors flex items-center gap-2 ${
+                            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors flex items-center gap-2 font-['Satoshi'] ${
                                 activeTab === 'recent' 
                                     ? 'bg-slate-900 text-white' 
                                     : 'text-slate-600 hover:bg-slate-100'
                             }`}
                         >
-                            <span className="w-2 h-2 rounded-full border border-current opacity-70"></span>
+                            <span className="w-2 h-2 rounded-full border border-current opacity-70 font-['Satoshi']"></span>
                             You opened recently
                         </button>
                         <button 
                             onClick={() => setActiveTab('trending')}
-                            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors flex items-center gap-2 ${
+                            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors flex items-center gap-2 font-['Satoshi'] ${
                                 activeTab === 'trending' 
                                     ? 'bg-slate-900 text-white' 
                                     : 'text-slate-600 hover:bg-slate-100'
                             }`}
                         >
-                            <span className="w-2 h-2 rounded-full border border-current opacity-70"></span>
+                            <span className="w-2 h-2 rounded-full border border-current opacity-70 font-['Satoshi']"></span>
                             Trending
                         </button>
                     </div>
 
                     {/* Document List Header */}
                     <div className="flex items-center justify-between px-4 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                        <span>Name</span>
-                        <span>Location</span>
+                        <span className="font-['Satoshi']">Name</span>
+                        <span className="font-['Satoshi']">Location</span>
                     </div>
 
                     {/* Document List */}
@@ -190,8 +190,8 @@ export default function Dashboard() {
                     ) : filteredPdfs.length === 0 ? (
                         <div className="text-center py-12 bg-white rounded-xl border border-slate-200 border-dashed">
                             <FileText className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                            <h3 className="text-lg font-medium text-slate-700 mb-1">No documents found</h3>
-                            <p className="text-slate-500 text-sm">Upload a PDF to get started.</p>
+                            <h3 className="text-lg font-medium text-slate-700 mb-1 font-['Satoshi']">No documents found</h3>
+                            <p className="text-slate-500 text-sm font-['Satoshi']">Upload a PDF to get started.</p>
                         </div>
                     ) : (
                         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
@@ -205,12 +205,12 @@ export default function Dashboard() {
                                 >
                                     <div className="flex items-center gap-3">
                                         <FileText className="text-slate-400 w-5 h-5" />
-                                        <span className="text-sm font-medium text-slate-700 truncate max-w-[200px] sm:max-w-md">
+                                        <span className="text-sm font-medium text-slate-700 truncate max-w-[200px] sm:max-w-md font-['Satoshi']">
                                             {pdf.fileName}
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-12">
-                                        <span className="text-sm text-slate-500 hidden sm:block">My documents</span>
+                                        <span className="text-sm text-slate-500 hidden sm:block font-['Satoshi']">My documents</span>
                                         <div className="flex items-center gap-4">
                                             <Star className="w-4 h-4 text-slate-300 hover:text-yellow-400 transition-colors" />
                                             <div className="relative group">
