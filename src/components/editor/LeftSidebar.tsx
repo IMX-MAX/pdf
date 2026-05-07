@@ -60,7 +60,7 @@ export default function LeftSidebar({ pdfDoc, onJumpToPage }: LeftSidebarProps) 
             title={label}
         >
             <Icon size={16} />
-            <span>{label}</span>
+            <span className="font-['Satoshi']">{label}</span>
         </button>
     );
 

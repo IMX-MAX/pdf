@@ -197,7 +197,7 @@ function ToolButton({
         >
             <Icon size={15} />
             {showLabel && (
-                <span className="text-[12px] font-medium hidden md:inline">{tool.label}</span>
+                <span className="text-[12px] font-medium hidden md:inline font-['Satoshi']">{tool.label}</span>
             )}
         </button>
     );

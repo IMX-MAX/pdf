@@ -111,7 +111,7 @@ export default function PropertiesPanel() {
         <aside className="w-72 bg-white border-l border-slate-200 flex flex-col shrink-0 overflow-hidden">
             {/* Header */}
             <div className="h-10 px-3 border-b border-slate-200 flex items-center justify-between">
-                <span className="text-[11px] font-semibold tracking-wide text-slate-700 uppercase">
+                <span className="text-[11px] font-semibold tracking-wide text-slate-700 uppercase font-['Satoshi']">
                     Properties
                 </span>
                 <button
@@ -171,19 +171,19 @@ export default function PropertiesPanel() {
 
                 {/* Always show: page section */}
                 <Section title="Current Page">
-                    <div className="text-[11px] text-slate-500 mb-2">
+                    <div className="text-[11px] text-slate-500 mb-2 font-['Satoshi']">
                         Rotation: {pageRotations[currentPage] || 0}°
                     </div>
                     <div className="flex gap-2">
                         <button
                             onClick={() => rotatePage(currentPage, -90)}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] font-medium border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700"
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] font-medium border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700 font-['Satoshi']"
                         >
                             <RotateCcw size={12} /> Rotate left
                         </button>
                         <button
                             onClick={() => rotatePage(currentPage, 90)}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] font-medium border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700"
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] font-medium border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700 font-['Satoshi']"
                         >
                             <RotateCw size={12} /> Rotate right
                         </button>
@@ -236,7 +236,7 @@ function ToolProperties(props: any) {
     if (activeTool === 'select' || activeTool === 'pan') {
         return (
             <Section title="Tool">
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-500 font-['Satoshi']">
                     {activeTool === 'select'
                         ? 'Click to select annotations. Drag a marquee to multi-select. Press ⌫ to delete.'
                         : 'Click and drag to pan around the document.'}
@@ -709,7 +709,7 @@ function SelectedAnnotationProps({
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
     return (
         <div>
-            <h3 className="text-[10px] font-semibold tracking-wide text-slate-500 uppercase mb-2">
+            <h3 className="text-[10px] font-semibold tracking-wide text-slate-500 uppercase mb-2 font-['Satoshi']">
                 {title}
             </h3>
             {children}

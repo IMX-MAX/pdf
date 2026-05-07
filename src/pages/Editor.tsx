@@ -174,7 +174,7 @@ export default function Editor() {
                     <BrandLogo showWordmark={false} imageClassName="h-5" className="mr-1" />
                     <button
                         onClick={() => navigate('/dashboard')}
-                        className="inline-flex items-center gap-1 px-2 py-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors text-[12px] font-medium"
+                        className="inline-flex items-center gap-1 px-2 py-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors text-[12px] font-medium font-['Satoshi']"
                     >
                         <ChevronLeft size={14} />
                         Files
@@ -199,10 +199,10 @@ export default function Editor() {
                         </button>
                     )}
                     <div className="flex flex-col min-w-0 ml-1">
-                        <h1 className="text-[13px] font-semibold text-slate-900 truncate max-w-[40vw]">
+                        <h1 className="text-[13px] font-semibold text-slate-900 truncate max-w-[40vw] font-['Satoshi']">
                             {pdfMeta?.fileName || 'Untitled'}
                         </h1>
-                        <span className="text-[10px] text-slate-500 truncate">
+                        <span className="text-[10px] text-slate-500 truncate font-['Satoshi']">
                             {pdfMeta?.lastModified
                                 ? `Edited ${new Date(pdfMeta.lastModified).toLocaleString()}`
                                 : 'All changes saved'}

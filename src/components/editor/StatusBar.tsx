@@ -63,7 +63,7 @@ export default function StatusBar({ onJumpToPage }: StatusBarProps) {
                     <PanelLeft size={13} />
                 </button>
                 <span className="text-slate-300 mx-1">·</span>
-                <span className="tabular-nums">
+                <span className="tabular-nums font-['Satoshi']">
                     {annotations.length} {annotations.length === 1 ? 'annotation' : 'annotations'}
                 </span>
             </div>
@@ -94,10 +94,10 @@ export default function StatusBar({ onJumpToPage }: StatusBarProps) {
                         onKeyDown={(e) => {
                             if (e.key === 'Enter') submitPage();
                         }}
-                        className="w-9 text-center text-[11px] font-medium tabular-nums bg-slate-50 border border-slate-200 rounded px-1 py-0.5 focus:outline-none focus:ring-2 focus:ring-slate-200 focus:border-slate-900"
+                        className="w-9 text-center text-[11px] font-medium tabular-nums bg-slate-50 border border-slate-200 rounded px-1 py-0.5 focus:outline-none focus:ring-2 focus:ring-slate-200 focus:border-slate-900 font-['Satoshi']"
                     />
                     <span className="text-slate-400">/</span>
-                    <span className="font-medium tabular-nums">{numPages || 0}</span>
+                    <span className="font-medium tabular-nums font-['Satoshi']">{numPages || 0}</span>
                 </div>
                 <button
                     onClick={() => onJumpToPage(Math.min(numPages, currentPage + 1))}
@@ -174,7 +174,7 @@ export default function StatusBar({ onJumpToPage }: StatusBarProps) {
                         else if (v === 'auto') setFitMode('auto');
                         else if (v) setZoomScale(parseFloat(v));
                     }}
-                    className="text-[11px] font-medium bg-transparent border border-slate-200 rounded px-1 py-0.5 hover:bg-slate-50 cursor-pointer focus:outline-none"
+                    className="text-[11px] font-medium bg-transparent border border-slate-200 rounded px-1 py-0.5 hover:bg-slate-50 cursor-pointer focus:outline-none font-['Satoshi']"
                     title="Zoom"
                 >
                     <option value="">{Math.round(zoomScale * 100)}%</option>
