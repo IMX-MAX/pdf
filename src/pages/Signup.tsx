@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { account } from '@/lib/appwrite';
 import { useAuth } from '@/contexts/AuthContext';
-import { FileText, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { ID } from 'appwrite';
+import BrandLogo from '@/components/BrandLogo';
 
 export default function Signup() {
     const [name, setName] = useState('');
@@ -34,9 +35,7 @@ export default function Signup() {
         <div className="min-h-screen flex items-center justify-center bg-slate-50">
             <div className="w-full max-w-md p-8 bg-white border border-slate-200 rounded-xl shadow-sm">
                 <div className="flex flex-col items-center mb-8">
-                    <div className="w-12 h-12 bg-slate-900 rounded-xl flex items-center justify-center text-white mb-4">
-                        <FileText size={24} />
-                    </div>
+                    <BrandLogo className="mb-4" showWordmark />
                     <h1 className="text-2xl font-bold text-slate-900">Create an account</h1>
                 </div>
 

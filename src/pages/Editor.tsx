@@ -8,8 +8,10 @@ import PdfCanvas, { PdfCanvasHandle } from '@/components/editor/PdfCanvas';
 import LeftSidebar from '@/components/editor/LeftSidebar';
 import PropertiesPanel from '@/components/editor/PropertiesPanel';
 import StatusBar from '@/components/editor/StatusBar';
+import SignaturePad from '@/components/editor/SignaturePad';
 import { useAuth } from '@/contexts/AuthContext';
 import { useEditorStore } from '@/store/editorStore';
+import BrandLogo from '@/components/BrandLogo';
 import {
     ChevronLeft,
     Share2,
@@ -20,6 +22,7 @@ import {
     ChevronDown,
     Search,
     PanelLeftOpen,
+    PanelRightOpen,
 } from 'lucide-react';
 import { LocalPdf } from './Dashboard';
 
@@ -36,6 +39,7 @@ export default function Editor() {
         setNumPages,
         setLeftSidebarTab,
         setLeftSidebarOpen,
+        setRightPanelOpen,
         currentPage,
         nextSearchHit,
         prevSearchHit,
@@ -157,7 +161,7 @@ export default function Editor() {
     if (loading) {
         return (
             <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-                <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+                <Loader2 className="w-8 h-8 animate-spin text-slate-900" />
             </div>
         );
     }
@@ -167,6 +171,7 @@ export default function Editor() {
             {/* ── Top App Bar ── */}
             <header className="h-12 bg-white border-b border-slate-200 px-3 flex items-center justify-between shrink-0 z-40">
                 <div className="flex items-center gap-2 min-w-0">
+                    <BrandLogo showWordmark={false} imageClassName="h-5" className="mr-1" />
                     <button
                         onClick={() => navigate('/dashboard')}
                         className="inline-flex items-center gap-1 px-2 py-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors text-[12px] font-medium"
@@ -182,6 +187,15 @@ export default function Editor() {
                             title="Show pages"
                         >
                             <PanelLeftOpen size={15} />
+                        </button>
+                    )}
+                    {!rightPanelOpen && (
+                        <button
+                            onClick={() => setRightPanelOpen(true)}
+                            className="p-1.5 text-slate-500 hover:bg-slate-100 rounded-md"
+                            title="Show properties"
+                        >
+                            <PanelRightOpen size={15} />
                         </button>
                     )}
                     <div className="flex flex-col min-w-0 ml-1">
@@ -236,7 +250,7 @@ export default function Editor() {
                                         onClick={handleDownloadEdits}
                                         className="w-full flex items-center gap-2 px-3 py-2 text-[12px] text-slate-700 hover:bg-slate-50"
                                     >
-                                        <Download size={13} className="text-blue-500" />
+                                        <Download size={13} className="text-slate-900" />
                                         Download with edits
                                     </button>
                                 </div>
@@ -244,7 +258,7 @@ export default function Editor() {
                         )}
                     </div>
 
-                    <button className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-[12px] font-medium shadow-sm">
+                    <button className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-[12px] font-medium shadow-sm">
                         <Share2 size={13} />
                         Share
                     </button>
@@ -263,7 +277,7 @@ export default function Editor() {
                     >
                         <Bell size={15} />
                     </button>
-                    <div className="w-7 h-7 bg-gradient-to-br from-teal-400 to-blue-500 rounded-full flex items-center justify-center text-white font-semibold text-[12px] ml-1 shadow-sm">
+                    <div className="w-7 h-7 bg-gradient-to-br from-slate-800 to-slate-600 rounded-full flex items-center justify-center text-white font-semibold text-[12px] ml-1 shadow-sm">
                         {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
                     </div>
                 </div>
@@ -291,6 +305,9 @@ export default function Editor() {
 
             {/* ── Status bar ── */}
             <StatusBar onJumpToPage={jumpToPage} />
+
+            {/* ── Signature pad modal ── */}
+            <SignaturePad />
         </div>
     );
 }

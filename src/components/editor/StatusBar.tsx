@@ -55,7 +55,7 @@ export default function StatusBar({ onJumpToPage }: StatusBarProps) {
                     className={clsx(
                         'p-1 rounded transition-colors',
                         leftSidebarOpen
-                            ? 'text-blue-600 bg-blue-50'
+                            ? 'text-slate-900 bg-slate-100'
                             : 'text-slate-500 hover:bg-slate-100'
                     )}
                     title="Toggle pages panel (Ctrl+\\)"
@@ -94,7 +94,7 @@ export default function StatusBar({ onJumpToPage }: StatusBarProps) {
                         onKeyDown={(e) => {
                             if (e.key === 'Enter') submitPage();
                         }}
-                        className="w-9 text-center text-[11px] font-medium tabular-nums bg-slate-50 border border-slate-200 rounded px-1 py-0.5 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400"
+                        className="w-9 text-center text-[11px] font-medium tabular-nums bg-slate-50 border border-slate-200 rounded px-1 py-0.5 focus:outline-none focus:ring-2 focus:ring-slate-200 focus:border-slate-900"
                     />
                     <span className="text-slate-400">/</span>
                     <span className="font-medium tabular-nums">{numPages || 0}</span>
@@ -124,7 +124,7 @@ export default function StatusBar({ onJumpToPage }: StatusBarProps) {
                     className={clsx(
                         'p-1 rounded transition-colors',
                         fitMode === 'width'
-                            ? 'text-blue-600 bg-blue-50'
+                            ? 'text-slate-900 bg-slate-100'
                             : 'text-slate-500 hover:bg-slate-100'
                     )}
                     title="Fit width"
@@ -136,7 +136,7 @@ export default function StatusBar({ onJumpToPage }: StatusBarProps) {
                     className={clsx(
                         'p-1 rounded transition-colors',
                         fitMode === 'page'
-                            ? 'text-blue-600 bg-blue-50'
+                            ? 'text-slate-900 bg-slate-100'
                             : 'text-slate-500 hover:bg-slate-100'
                     )}
                     title="Fit page"
@@ -148,7 +148,7 @@ export default function StatusBar({ onJumpToPage }: StatusBarProps) {
                     className={clsx(
                         'p-1 rounded transition-colors',
                         fitMode === 'auto'
-                            ? 'text-blue-600 bg-blue-50'
+                            ? 'text-slate-900 bg-slate-100'
                             : 'text-slate-500 hover:bg-slate-100'
                     )}
                     title="Auto fit"
@@ -204,7 +204,7 @@ export default function StatusBar({ onJumpToPage }: StatusBarProps) {
                     className={clsx(
                         'p-1 rounded transition-colors',
                         rightPanelOpen
-                            ? 'text-blue-600 bg-blue-50'
+                            ? 'text-slate-900 bg-slate-100'
                             : 'text-slate-500 hover:bg-slate-100'
                     )}
                     title="Toggle properties panel"
