@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/Satoshi-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/Satoshi-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/Satoshi-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --color-primary: #0f1217;
+  --color-primary-dark: #090b0f;
+  --color-bg-subtle: #f8fafc;
+  --color-border: #e2e8f0;
+}
+
+body {
+  @apply bg-white text-slate-900 antialiased;
+  font-family: 'Satoshi', sans-serif;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.textLayer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  line-height: 1;
+}
+
+.textLayer span,
+.textLayer br {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+/* Active mode: enable native text selection (highlight + select + type tools).
+   Use descendant selectors so nested marked-content spans (produced by recent
+   pdfjs-dist builds) still receive pointer events and become selectable. */
+.text-layer-active {
+  pointer-events: none !important;
+  z-index: 15 !important;
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
+.text-layer-active span,
+.text-layer-active br {
+  pointer-events: auto !important;
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  cursor: text;
+}
+
+.text-layer-active ::selection,
+.text-layer-active span::selection {
+  background: rgba(59, 130, 246, 0.35);
+}
+
+/* Search match highlighting on text-layer spans */
+.textLayer span.search-match,
+.textLayer .search-match {
+  background: rgba(250, 204, 21, 0.55);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.7);
+}
+.textLayer span.search-match-current,
+.textLayer .search-match-current {
+  background: rgba(249, 115, 22, 0.6);
+  box-shadow: 0 0 0 1.5px rgba(234, 88, 12, 0.95);
+}
+
+/* Range input styling */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  outline: none;
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 14px;
+  width: 14px;
+  background: #0f1217;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+input[type='range']::-moz-range-thumb {
+  height: 14px;
+  width: 14px;
+  background: #0f1217;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid #fff;
+}
+
+/* Scrollbar refinement for the editor */
+.editor-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.editor-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+
+/* Eraser tool: hide native cursor (we render a circle preview on the overlay canvas) */
+.cursor-none {
+  cursor: none;
+}
+
+/* Make the text layer obviously text-selectable when interactive */
+.text-layer-active span {
+  cursor: text;
+}
