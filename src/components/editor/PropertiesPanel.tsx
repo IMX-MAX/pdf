@@ -1,5 +1,5 @@
 import React from 'react';
-import { useEditorStore, Annotation, MarkupStyle } from '@/store/editorStore';
+import { useEditorStore, Annotation, MarkupStyle, PenMode } from '@/store/editorStore';
 import {
     PanelRightClose,
     Bold,
@@ -15,6 +15,7 @@ import {
     Highlighter,
     Strikethrough,
     PenLine,
+    ImagePlus,
 } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -60,8 +61,12 @@ export default function PropertiesPanel() {
         setHighlightColor,
         markupStyle,
         setMarkupStyle,
+        penMode,
+        setPenMode,
         drawThickness,
         setDrawThickness,
+        highlighterThickness,
+        setHighlighterThickness,
         drawOpacity,
         setDrawOpacity,
         eraserSize,
@@ -80,10 +85,12 @@ export default function PropertiesPanel() {
         setIsItalic,
         isUnderline,
         setIsUnderline,
-        // signature
+        // signature / image
         signatureDataUrl,
         setSignatureDataUrl,
         setSignatureModalOpen,
+        stampDataUrl,
+        setStampDataUrl,
         // selection
         annotations,
         selectedAnnotationIds,
@@ -143,8 +150,12 @@ export default function PropertiesPanel() {
                         setHighlightColor={setHighlightColor}
                         markupStyle={markupStyle}
                         setMarkupStyle={setMarkupStyle}
+                        penMode={penMode}
+                        setPenMode={setPenMode}
                         drawThickness={drawThickness}
                         setDrawThickness={setDrawThickness}
+                        highlighterThickness={highlighterThickness}
+                        setHighlighterThickness={setHighlighterThickness}
                         drawOpacity={drawOpacity}
                         setDrawOpacity={setDrawOpacity}
                         eraserSize={eraserSize}
@@ -166,6 +177,8 @@ export default function PropertiesPanel() {
                         signatureDataUrl={signatureDataUrl}
                         openSignatureModal={() => setSignatureModalOpen(true)}
                         clearSignature={() => setSignatureDataUrl(null)}
+                        stampDataUrl={stampDataUrl}
+                        setStampDataUrl={setStampDataUrl}
                     />
                 )}
 
@@ -208,8 +221,12 @@ function ToolProperties(props: any) {
         setHighlightColor,
         markupStyle,
         setMarkupStyle,
+        penMode,
+        setPenMode,
         drawThickness,
         setDrawThickness,
+        highlighterThickness,
+        setHighlighterThickness,
         drawOpacity,
         setDrawOpacity,
         eraserSize,
@@ -231,7 +248,21 @@ function ToolProperties(props: any) {
         signatureDataUrl,
         openSignatureModal,
         clearSignature,
+        stampDataUrl,
+        setStampDataUrl,
     } = props;
+
+    const stampInputRef = React.useRef<HTMLInputElement>(null);
+    const onStampFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            if (typeof reader.result === 'string') setStampDataUrl(reader.result);
+        };
+        reader.readAsDataURL(file);
+    };
 
     if (activeTool === 'select' || activeTool === 'pan') {
         return (
@@ -246,32 +277,78 @@ function ToolProperties(props: any) {
     }
 
     if (activeTool === 'draw') {
+        const modes: { id: PenMode; label: string; icon: any }[] = [
+            { id: 'pen', label: 'Pen', icon: PenLine },
+            { id: 'highlighter', label: 'Highlighter', icon: Highlighter },
+        ];
         return (
             <>
-                <Section title="Pen Color">
-                    <Swatches value={strokeColor} onChange={setStrokeColor} colors={STROKE_SWATCHES} />
-                    <ColorInput value={strokeColor} onChange={setStrokeColor} />
+                <Section title="Mode">
+                    <div className="grid grid-cols-2 gap-1.5">
+                        {modes.map(({ id, label, icon: Icon }) => (
+                            <button
+                                key={id}
+                                onClick={() => setPenMode(id)}
+                                className={clsx(
+                                    'flex flex-col items-center justify-center gap-1 py-2 rounded-md border text-[10px] transition-colors',
+                                    penMode === id
+                                        ? 'border-slate-900 bg-slate-100 text-slate-900'
+                                        : 'border-slate-200 hover:bg-slate-50 text-slate-600'
+                                )}
+                            >
+                                <Icon size={14} />
+                                {label}
+                            </button>
+                        ))}
+                    </div>
                 </Section>
-                <Section title={`Thickness · ${drawThickness}px`}>
-                    <Slider
-                        min={1}
-                        max={20}
-                        value={drawThickness}
-                        onChange={setDrawThickness}
-                    />
-                </Section>
-                <Section title={`Opacity · ${Math.round((drawOpacity ?? 1) * 100)}%`}>
-                    <Slider
-                        min={10}
-                        max={100}
-                        value={Math.round((drawOpacity ?? 1) * 100)}
-                        onChange={(v: number) => setDrawOpacity(v / 100)}
-                    />
-                </Section>
-                <p className="text-[11px] text-slate-500 leading-relaxed">
-                    Hold <kbd className="px-1 py-0.5 bg-slate-100 rounded text-[10px]">Shift</kbd> while
-                    drawing shapes to constrain to perfect square / circle / 45° lines.
-                </p>
+                {penMode === 'highlighter' ? (
+                    <>
+                        <Section title="Highlighter Color">
+                            <Swatches
+                                value={highlightColor}
+                                onChange={setHighlightColor}
+                                colors={HIGHLIGHT_SWATCHES}
+                            />
+                            <ColorInput value={highlightColor} onChange={setHighlightColor} />
+                        </Section>
+                        <Section title={`Thickness · ${highlighterThickness}px`}>
+                            <Slider
+                                min={6}
+                                max={40}
+                                value={highlighterThickness}
+                                onChange={setHighlighterThickness}
+                            />
+                        </Section>
+                        <p className="text-[11px] text-slate-500 leading-relaxed">
+                            Draw freehand marker strokes anywhere on the page — great for
+                            scanned documents where text can't be selected.
+                        </p>
+                    </>
+                ) : (
+                    <>
+                        <Section title="Pen Color">
+                            <Swatches value={strokeColor} onChange={setStrokeColor} colors={STROKE_SWATCHES} />
+                            <ColorInput value={strokeColor} onChange={setStrokeColor} />
+                        </Section>
+                        <Section title={`Thickness · ${drawThickness}px`}>
+                            <Slider
+                                min={1}
+                                max={20}
+                                value={drawThickness}
+                                onChange={setDrawThickness}
+                            />
+                        </Section>
+                        <Section title={`Opacity · ${Math.round((drawOpacity ?? 1) * 100)}%`}>
+                            <Slider
+                                min={10}
+                                max={100}
+                                value={Math.round((drawOpacity ?? 1) * 100)}
+                                onChange={(v: number) => setDrawOpacity(v / 100)}
+                            />
+                        </Section>
+                    </>
+                )}
             </>
         );
     }
@@ -492,6 +569,56 @@ function ToolProperties(props: any) {
         );
     }
 
+    if (activeTool === 'image') {
+        return (
+            <>
+                <input
+                    ref={stampInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    className="hidden"
+                    onChange={onStampFile}
+                />
+                <Section title="Image">
+                    {stampDataUrl ? (
+                        <div className="border border-slate-200 rounded-md p-2 bg-slate-50/40 flex items-center justify-center">
+                            <img
+                                src={stampDataUrl}
+                                alt="Image to place"
+                                className="max-h-24 object-contain"
+                            />
+                        </div>
+                    ) : (
+                        <div className="border border-dashed border-slate-200 rounded-md py-5 text-center text-[11px] text-slate-400">
+                            No image selected
+                        </div>
+                    )}
+                    <div className="grid grid-cols-2 gap-1.5 mt-2">
+                        <button
+                            onClick={() => stampInputRef.current?.click()}
+                            className="inline-flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] font-medium border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700"
+                        >
+                            <ImagePlus size={12} />
+                            {stampDataUrl ? 'Replace' : 'Choose image'}
+                        </button>
+                        <button
+                            onClick={() => setStampDataUrl(null)}
+                            disabled={!stampDataUrl}
+                            className="inline-flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] font-medium border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700 disabled:opacity-40 disabled:hover:bg-transparent"
+                        >
+                            <Trash2 size={12} />
+                            Clear
+                        </button>
+                    </div>
+                </Section>
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                    Click anywhere on the page to place the image. Drag to move, or use the corner
+                    handles to resize.
+                </p>
+            </>
+        );
+    }
+
     return null;
 }
 
@@ -667,6 +794,16 @@ function SelectedAnnotationProps({
                         />
                         <ColorInput value={ann.color} onChange={(c) => onUpdate({ color: c })} />
                     </Section>
+                    {ann.type === 'highlight' && (
+                        <Section title={`Thickness · ${ann.thickness || 16}px`}>
+                            <Slider
+                                min={6}
+                                max={40}
+                                value={ann.thickness || 16}
+                                onChange={(v) => onUpdate({ thickness: v })}
+                            />
+                        </Section>
+                    )}
                 </>
             )}
 

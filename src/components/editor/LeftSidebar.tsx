@@ -167,13 +167,14 @@ function PageThumbnail({
         (async () => {
             try {
                 const page = await pdfDoc.getPage(pageNumber);
-                const viewport = page.getViewport({ scale: 0.25, rotation });
+                const totalRotation = (((page.rotate + rotation) % 360) + 360) % 360;
+                const viewport = page.getViewport({ scale: 0.25, rotation: totalRotation });
                 const canvas = document.createElement('canvas');
                 canvas.width = viewport.width;
                 canvas.height = viewport.height;
                 const ctx = canvas.getContext('2d');
                 if (!ctx) return;
-                await page.render({ canvasContext: ctx, viewport }).promise;
+                await page.render({ canvasContext: ctx, viewport, canvas } as any).promise;
                 const url = canvas.toDataURL('image/jpeg', 0.7);
                 if (!cancelled) {
                     thumbCache.set(cacheKey, url);

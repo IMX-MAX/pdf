@@ -189,6 +189,11 @@ const hitTestAnnotation = (
     return false;
 };
 
+// Annotation text is plain text (captured via innerText); escape it before
+// injecting into the contentEditable div so markup can't execute.
+const escapeHtml = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
 const moveAnnotationBy = (a: Annotation, dx: number, dy: number): Partial<Annotation> => {
     const partial: Partial<Annotation> = {};
     if (a.x !== undefined) partial.x = a.x + dx;
@@ -522,7 +527,7 @@ const TextAnnotationElement = ({
                             }
                         }
                     }}
-                    dangerouslySetInnerHTML={{ __html: ann.text || '' }}
+                    dangerouslySetInnerHTML={{ __html: escapeHtml(ann.text || '') }}
                 />
                 {isActive && (
                     <>
@@ -581,7 +586,9 @@ const PdfPage = ({
         addAnnotation,
         updateAnnotation,
         strokeColor,
+        penMode,
         drawThickness,
+        highlighterThickness,
         drawOpacity,
         highlightColor,
         markupStyle,
@@ -603,6 +610,7 @@ const PdfPage = ({
         searchWholeWord,
         signatureDataUrl,
         setSignatureModalOpen,
+        stampDataUrl,
     } = useEditorStore();
 
     const pageAnnotations = useMemo(
@@ -674,7 +682,10 @@ const PdfPage = ({
             if (!pdfCanvasRef.current || !textLayerRef.current || !overlayCanvasRef.current) return;
 
             const page = await pdfDoc.getPage(pageNumber);
-            const vp = page.getViewport({ scale: zoomScale, rotation });
+            // Add the user's rotation on top of the page's intrinsic /Rotate so
+            // pages that are stored rotated render upright by default.
+            const totalRotation = (((page.rotate + rotation) % 360) + 360) % 360;
+            const vp = page.getViewport({ scale: zoomScale, rotation: totalRotation });
             setViewport(vp);
 
             const canvas = pdfCanvasRef.current;
@@ -683,14 +694,14 @@ const PdfPage = ({
             if (!ctx) return;
 
             const dpr = window.devicePixelRatio || 1;
-            canvas.height = vp.height * dpr;
-            canvas.width = vp.width * dpr;
+            canvas.height = Math.floor(vp.height * dpr);
+            canvas.width = Math.floor(vp.width * dpr);
             canvas.style.height = `${vp.height}px`;
             canvas.style.width = `${vp.width}px`;
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-            overlay.height = vp.height * dpr;
-            overlay.width = vp.width * dpr;
+            overlay.height = Math.floor(vp.height * dpr);
+            overlay.width = Math.floor(vp.width * dpr);
             overlay.style.height = `${vp.height}px`;
             overlay.style.width = `${vp.width}px`;
             const octx = overlay.getContext('2d');
@@ -701,7 +712,13 @@ const PdfPage = ({
             textLayerRef.current.style.height = `${vp.height}px`;
 
             renderTask = page.render({ canvasContext: ctx, viewport: vp, canvas } as any);
-            await renderTask.promise;
+            try {
+                await renderTask.promise;
+            } catch (err: any) {
+                // Re-renders (zoom/rotation) cancel in-flight render tasks.
+                if (err?.name === 'RenderingCancelledException') return;
+                throw err;
+            }
 
             try {
                 const textContent = await page.getTextContent();
@@ -1265,17 +1282,18 @@ const PdfPage = ({
             return;
         }
 
-        // ── SIGNATURE ──
-        if (activeTool === 'signature') {
-            if (!signatureDataUrl) {
-                setSignatureModalOpen(true);
+        // ── SIGNATURE / IMAGE STAMP ──
+        if (activeTool === 'signature' || activeTool === 'image') {
+            const dataUrl = activeTool === 'signature' ? signatureDataUrl : stampDataUrl;
+            if (!dataUrl) {
+                if (activeTool === 'signature') setSignatureModalOpen(true);
                 return;
             }
             const img = new Image();
             img.onload = () => {
                 const naturalW = img.naturalWidth;
                 const naturalH = img.naturalHeight;
-                const targetW = 200;
+                const targetW = activeTool === 'signature' ? 200 : Math.min(naturalW, 300);
                 const targetH = (naturalH / naturalW) * targetW;
                 addAnnotation({
                     id: crypto.randomUUID(),
@@ -1286,10 +1304,10 @@ const PdfPage = ({
                     width: targetW,
                     height: targetH,
                     color: 'transparent',
-                    imageDataUrl: signatureDataUrl,
+                    imageDataUrl: dataUrl,
                 });
             };
-            img.src = signatureDataUrl;
+            img.src = dataUrl;
             return;
         }
 
@@ -1300,15 +1318,26 @@ const PdfPage = ({
         drawStart.current = pos;
 
         if (activeTool === 'draw') {
-            addAnnotation({
-                id,
-                type: 'draw',
-                pageIndex: pageNumber,
-                points: [pos],
-                color: strokeColor,
-                thickness: drawThickness,
-                opacity: drawOpacity,
-            });
+            if (penMode === 'highlighter') {
+                addAnnotation({
+                    id,
+                    type: 'highlight',
+                    pageIndex: pageNumber,
+                    points: [pos],
+                    color: highlightColor,
+                    thickness: highlighterThickness,
+                });
+            } else {
+                addAnnotation({
+                    id,
+                    type: 'draw',
+                    pageIndex: pageNumber,
+                    points: [pos],
+                    color: strokeColor,
+                    thickness: drawThickness,
+                    opacity: drawOpacity,
+                });
+            }
         } else if (activeTool === 'shape') {
             addAnnotation({
                 id,
@@ -1536,6 +1565,7 @@ const PdfPage = ({
             case 'eraser':
                 return 'cursor-none';
             case 'signature':
+            case 'image':
                 return 'cursor-copy';
             case 'highlight':
                 return 'cursor-text';
@@ -1545,7 +1575,7 @@ const PdfPage = ({
     }, [activeTool]);
 
     const overlayInteractive = useMemo<ToolType[]>(
-        () => ['select', 'draw', 'shape', 'eraser', 'type', 'comment', 'signature'],
+        () => ['select', 'draw', 'shape', 'eraser', 'type', 'comment', 'signature', 'image'],
         []
     );
 
@@ -1691,24 +1721,81 @@ const PdfCanvas = forwardRef<PdfCanvasHandle, PdfCanvasProps>(
             },
         }));
 
-        // Delete keyboard
+        // Keyboard: delete / escape / nudge / duplicate
         useEffect(() => {
+            const NUDGE_KEYS: Record<string, [number, number]> = {
+                ArrowLeft: [-1, 0],
+                ArrowRight: [1, 0],
+                ArrowUp: [0, -1],
+                ArrowDown: [0, 1],
+            };
+            const inEditableField = () => {
+                const ae = document.activeElement;
+                return (
+                    ae &&
+                    (ae.tagName === 'INPUT' ||
+                        ae.tagName === 'TEXTAREA' ||
+                        ae.hasAttribute('contenteditable'))
+                );
+            };
             const handleKeyDown = (e: KeyboardEvent) => {
                 if (e.key === 'Backspace' || e.key === 'Delete') {
-                    const ae = document.activeElement;
-                    if (
-                        ae &&
-                        (ae.tagName === 'INPUT' ||
-                            ae.tagName === 'TEXTAREA' ||
-                            ae.hasAttribute('contenteditable'))
-                    )
-                        return;
+                    if (inEditableField()) return;
                     const { selectedAnnotationIds, removeAnnotations } = useEditorStore.getState();
                     if (selectedAnnotationIds.length > 0) removeAnnotations(selectedAnnotationIds);
+                    return;
                 }
                 if (e.key === 'Escape') {
                     useEditorStore.getState().setSelectedAnnotationIds([]);
                     useEditorStore.getState().setActiveTextAnnotationId(null);
+                    return;
+                }
+                // Arrow keys nudge selected annotations (Shift = 10px steps)
+                if (NUDGE_KEYS[e.key]) {
+                    if (inEditableField()) return;
+                    const { selectedAnnotationIds } = useEditorStore.getState();
+                    if (selectedAnnotationIds.length === 0) return;
+                    e.preventDefault();
+                    const step = e.shiftKey ? 10 : 1;
+                    const [dx, dy] = NUDGE_KEYS[e.key].map((v) => v * step);
+                    useEditorStore.setState((state) => ({
+                        pastAnnotations: [...state.pastAnnotations, state.annotations],
+                        futureAnnotations: [],
+                        annotations: state.annotations.map((a) =>
+                            selectedAnnotationIds.includes(a.id)
+                                ? { ...a, ...moveAnnotationBy(a, dx, dy) }
+                                : a
+                        ),
+                    }));
+                    return;
+                }
+                // Ctrl/Cmd+D duplicates the selection
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+                    if (inEditableField()) return;
+                    const { selectedAnnotationIds } = useEditorStore.getState();
+                    if (selectedAnnotationIds.length === 0) return;
+                    e.preventDefault();
+                    const newIds: string[] = [];
+                    useEditorStore.setState((state) => {
+                        const copies = state.annotations
+                            .filter((a) => selectedAnnotationIds.includes(a.id))
+                            .map((a) => {
+                                const copy: Annotation = {
+                                    ...a,
+                                    ...moveAnnotationBy(a, 16, 16),
+                                    id: crypto.randomUUID(),
+                                    createdAt: new Date().toISOString(),
+                                };
+                                newIds.push(copy.id);
+                                return copy;
+                            });
+                        return {
+                            pastAnnotations: [...state.pastAnnotations, state.annotations],
+                            futureAnnotations: [],
+                            annotations: [...state.annotations, ...copies],
+                            selectedAnnotationIds: newIds,
+                        };
+                    });
                 }
             };
             document.addEventListener('keydown', handleKeyDown);

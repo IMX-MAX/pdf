@@ -34,6 +34,8 @@ export default function Editor() {
         annotations,
         setAnnotations,
         clearAnnotations,
+        pageRotations,
+        setPageRotations,
         leftSidebarOpen,
         rightPanelOpen,
         setNumPages,
@@ -67,6 +69,7 @@ export default function Editor() {
                 setPdfMeta(doc);
 
                 if (doc.annotations) setAnnotations(doc.annotations);
+                setPageRotations(doc.pageRotations || {});
 
                 const blob = await getPdfFileLocal(doc.storageFileId);
                 setRawBlob(blob);
@@ -84,20 +87,21 @@ export default function Editor() {
         return () => {
             if (objectUrl) URL.revokeObjectURL(objectUrl);
         };
-    }, [docId, navigate, clearAnnotations, setAnnotations]);
+    }, [docId, navigate, clearAnnotations, setAnnotations, setPageRotations]);
 
-    // ── Autosave annotations
+    // ── Autosave annotations + page rotations
     useEffect(() => {
         if (!docId || loading) return;
-        savePdfAnnotationsLocal(docId, annotations).catch(console.error);
-    }, [annotations, docId, loading]);
+        savePdfAnnotationsLocal(docId, annotations, pageRotations).catch(console.error);
+    }, [annotations, pageRotations, docId, loading]);
 
     const handleDownloadOriginal = () => {
         if (rawBlob && pdfMeta) downloadBlob(rawBlob, pdfMeta.fileName);
         setDownloadOpen(false);
     };
     const handleDownloadEdits = () => {
-        if (rawBlob && pdfMeta) downloadPdfWithEdits(rawBlob, pdfMeta.fileName, annotations);
+        if (rawBlob && pdfMeta)
+            downloadPdfWithEdits(rawBlob, pdfMeta.fileName, annotations, pageRotations);
         setDownloadOpen(false);
     };
 

@@ -13,6 +13,7 @@ import {
     MessageSquarePlus,
     Sparkles,
     PenLine,
+    Image as ImageIcon,
 } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -35,6 +36,7 @@ const ANNOTATION_TOOLS: ToolDef[] = [
     { id: 'shape', icon: Square, label: 'Shape', shortcut: 'S' },
     { id: 'comment', icon: MessageSquarePlus, label: 'Comment', shortcut: 'C' },
     { id: 'signature', icon: PenLine, label: 'Signature', shortcut: 'G' },
+    { id: 'image', icon: ImageIcon, label: 'Image', shortcut: 'I' },
     { id: 'eraser', icon: Eraser, label: 'Eraser', shortcut: 'E' },
 ];
 
@@ -46,15 +48,33 @@ export default function Toolbar() {
         redo,
         pastAnnotations,
         futureAnnotations,
-        signatureDataUrl,
         setSignatureModalOpen,
+        setStampDataUrl,
     } = useEditorStore();
+
+    const imageInputRef = React.useRef<HTMLInputElement>(null);
 
     const onSelectTool = (id: ToolType) => {
         setActiveTool(id);
-        if (id === 'signature' && !signatureDataUrl) {
+        // Read latest values so keyboard-shortcut closures never go stale.
+        const state = useEditorStore.getState();
+        if (id === 'signature' && !state.signatureDataUrl) {
             setSignatureModalOpen(true);
         }
+        if (id === 'image' && !state.stampDataUrl) {
+            imageInputRef.current?.click();
+        }
+    };
+
+    const onImageFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            if (typeof reader.result === 'string') setStampDataUrl(reader.result);
+        };
+        reader.readAsDataURL(file);
     };
 
     React.useEffect(() => {
@@ -87,6 +107,7 @@ export default function Toolbar() {
                 s: 'shape',
                 c: 'comment',
                 g: 'signature',
+                i: 'image',
                 e: 'eraser',
             };
             const key = e.key.toLowerCase();
@@ -102,6 +123,13 @@ export default function Toolbar() {
 
     return (
         <div className="h-12 bg-white border-b border-slate-200 px-3 flex items-center justify-between z-30 shrink-0">
+            <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/png,image/jpeg"
+                className="hidden"
+                onChange={onImageFile}
+            />
             {/* LEFT: navigation tools */}
             <div className="flex items-center gap-0.5">
                 <button

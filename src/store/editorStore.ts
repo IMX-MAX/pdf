@@ -9,7 +9,10 @@ export type ToolType =
     | 'draw'
     | 'type'
     | 'comment'
-    | 'signature';
+    | 'signature'
+    | 'image';
+
+export type PenMode = 'pen' | 'highlighter';
 
 export type AnnotationType =
     | 'draw'
@@ -85,7 +88,9 @@ export interface EditorState {
     fillColor: string;
     highlightColor: string;
     markupStyle: MarkupStyle;
+    penMode: PenMode;
     drawThickness: number;
+    highlighterThickness: number;
     drawOpacity: number;
     fontSize: number;
     textColor: string;
@@ -97,6 +102,9 @@ export interface EditorState {
     // ── Signature ────────────────────────────────────────────
     signatureDataUrl: string | null;
     signatureModalOpen: boolean;
+
+    // ── Image stamp ──────────────────────────────────────────
+    stampDataUrl: string | null;
 
     // ── Document / view state ────────────────────────────────
     zoomScale: number;
@@ -130,7 +138,9 @@ export interface EditorState {
     setFillColor: (color: string) => void;
     setHighlightColor: (color: string) => void;
     setMarkupStyle: (style: MarkupStyle) => void;
+    setPenMode: (mode: PenMode) => void;
     setDrawThickness: (thickness: number) => void;
+    setHighlighterThickness: (thickness: number) => void;
     setDrawOpacity: (opacity: number) => void;
     setFontSize: (size: number) => void;
     setTextColor: (color: string) => void;
@@ -139,9 +149,10 @@ export interface EditorState {
     setIsItalic: (italic: boolean) => void;
     setIsUnderline: (underline: boolean) => void;
 
-    // ── Setters: signature ───────────────────────────────────
+    // ── Setters: signature / image ───────────────────────────
     setSignatureDataUrl: (dataUrl: string | null) => void;
     setSignatureModalOpen: (open: boolean) => void;
+    setStampDataUrl: (dataUrl: string | null) => void;
 
     // ── Setters: view ────────────────────────────────────────
     setZoomScale: (scale: number | ((prev: number) => number)) => void;
@@ -149,6 +160,7 @@ export interface EditorState {
     setNumPages: (n: number) => void;
     setCurrentPage: (page: number) => void;
     rotatePage: (pageIndex: number, delta: number) => void;
+    setPageRotations: (rotations: Record<number, number>) => void;
     toggleLeftSidebar: () => void;
     setLeftSidebarOpen: (open: boolean) => void;
     setLeftSidebarTab: (tab: LeftSidebarTab) => void;
@@ -187,7 +199,9 @@ export const useEditorStore = create<EditorState>((set) => ({
     fillColor: 'transparent',
     highlightColor: '#FDE68A',
     markupStyle: 'highlight',
+    penMode: 'pen',
     drawThickness: 2,
+    highlighterThickness: 14,
     drawOpacity: 1,
     fontSize: 16,
     textColor: '#0F172A',
@@ -199,6 +213,9 @@ export const useEditorStore = create<EditorState>((set) => ({
     // signature
     signatureDataUrl: null,
     signatureModalOpen: false,
+
+    // image stamp
+    stampDataUrl: null,
 
     // view
     zoomScale: 1.25,
@@ -232,7 +249,9 @@ export const useEditorStore = create<EditorState>((set) => ({
     setFillColor: (color) => set({ fillColor: color }),
     setHighlightColor: (color) => set({ highlightColor: color }),
     setMarkupStyle: (style) => set({ markupStyle: style }),
+    setPenMode: (mode) => set({ penMode: mode }),
     setDrawThickness: (thickness) => set({ drawThickness: thickness }),
+    setHighlighterThickness: (thickness) => set({ highlighterThickness: thickness }),
     setDrawOpacity: (opacity) => set({ drawOpacity: Math.max(0, Math.min(1, opacity)) }),
     setFontSize: (size) => set({ fontSize: size }),
     setTextColor: (color) => set({ textColor: color }),
@@ -241,9 +260,10 @@ export const useEditorStore = create<EditorState>((set) => ({
     setIsItalic: (italic) => set({ isItalic: italic }),
     setIsUnderline: (underline) => set({ isUnderline: underline }),
 
-    // signature setters
+    // signature / image setters
     setSignatureDataUrl: (dataUrl) => set({ signatureDataUrl: dataUrl }),
     setSignatureModalOpen: (open) => set({ signatureModalOpen: open }),
+    setStampDataUrl: (dataUrl) => set({ stampDataUrl: dataUrl }),
 
     // view setters
     setZoomScale: (scale) =>
@@ -261,6 +281,7 @@ export const useEditorStore = create<EditorState>((set) => ({
                 [pageIndex]: (((state.pageRotations[pageIndex] || 0) + delta) % 360 + 360) % 360,
             },
         })),
+    setPageRotations: (rotations) => set({ pageRotations: rotations }),
     toggleLeftSidebar: () => set((s) => ({ leftSidebarOpen: !s.leftSidebarOpen })),
     setLeftSidebarOpen: (open) => set({ leftSidebarOpen: open }),
     setLeftSidebarTab: (tab) => set({ leftSidebarTab: tab, leftSidebarOpen: true }),

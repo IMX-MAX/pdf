@@ -11,6 +11,7 @@ interface NafenDB extends DBSchema {
       uploadedAt: string;
       lastModified?: string;
       annotations?: any[]; // Added annotations field
+      pageRotations?: Record<number, number>;
     };
     indexes: { 'by-user': string };
   };
@@ -79,11 +80,16 @@ export const getPdfLocal = async (id: string) => {
   return metadata;
 };
 
-export const savePdfAnnotationsLocal = async (id: string, annotations: any[]) => {
+export const savePdfAnnotationsLocal = async (
+  id: string,
+  annotations: any[],
+  pageRotations?: Record<number, number>
+) => {
   const db = await initDB();
   const metadata = await db.get('pdfs', id);
   if (metadata) {
     metadata.annotations = annotations;
+    if (pageRotations) metadata.pageRotations = pageRotations;
     metadata.lastModified = new Date().toISOString();
     await db.put('pdfs', metadata);
   }

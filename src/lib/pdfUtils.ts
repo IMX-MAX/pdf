@@ -1,4 +1,12 @@
-import { PDFDocument, rgb, StandardFonts, degrees, LineCapStyle } from 'pdf-lib';
+import {
+    PDFDocument,
+    PDFPage,
+    rgb,
+    StandardFonts,
+    degrees,
+    LineCapStyle,
+    BlendMode,
+} from 'pdf-lib';
 import { Annotation } from '@/store/editorStore';
 
 export const downloadBlob = (blob: Blob, filename: string) => {
@@ -45,24 +53,91 @@ const dataUrlToUint8 = (dataUrl: string): { bytes: Uint8Array; mime: string } =>
     return { bytes, mime };
 };
 
-// Build an SVG path string that mirrors the on-screen quadratic-curve smoothing
-// used by PdfCanvas.tsx (drawSmoothPath). Using a single smooth path keeps
-// freehand strokes round and continuous on export instead of being rasterised
-// into a chain of separate line segments (which is what produced the blocky
-// look reported by users).
-const buildSmoothSvgPath = (points: { x: number; y: number }[]): string => {
-    if (points.length === 0) return '';
-    if (points.length === 1) {
-        const p = points[0];
+// ─────────────────────────────────────────────────────────────────────
+// Coordinate transforms
+//
+// Annotations are stored in "viewport space": top-left origin, y-down,
+// scale=1 CSS pixels of the page *as displayed* (i.e. after the page's
+// intrinsic /Rotate plus any rotation the user applied in the editor).
+// pdf-lib draws in PDF user space: bottom-left origin, y-up, unrotated.
+// ─────────────────────────────────────────────────────────────────────
+
+interface PageSpace {
+    /** viewport point -> PDF user-space point */
+    toPdf: (vx: number, vy: number) => { x: number; y: number };
+    /** CCW rotation (deg) to apply to text/images so they read upright on screen */
+    rotation: number;
+    /** PDF user-space page size */
+    pageWidth: number;
+    pageHeight: number;
+}
+
+const makePageSpace = (page: PDFPage, displayRotation: number): PageSpace => {
+    const { width: w, height: h } = page.getSize();
+    const r = ((displayRotation % 360) + 360) % 360;
+    let toPdf: PageSpace['toPdf'];
+    switch (r) {
+        case 90:
+            toPdf = (vx, vy) => ({ x: vy, y: vx });
+            break;
+        case 180:
+            toPdf = (vx, vy) => ({ x: w - vx, y: vy });
+            break;
+        case 270:
+            toPdf = (vx, vy) => ({ x: w - vy, y: h - vx });
+            break;
+        default:
+            toPdf = (vx, vy) => ({ x: vx, y: h - vy });
+            break;
+    }
+    return { toPdf, rotation: r, pageWidth: w, pageHeight: h };
+};
+
+/** Transform a viewport-space rect into a pdf-lib rect (x/y = bottom-left corner). */
+const rectToPdf = (
+    space: PageSpace,
+    vx: number,
+    vy: number,
+    vw: number,
+    vh: number
+) => {
+    const c1 = space.toPdf(vx, vy);
+    const c2 = space.toPdf(vx + vw, vy + vh);
+    return {
+        x: Math.min(c1.x, c2.x),
+        y: Math.min(c1.y, c2.y),
+        width: Math.abs(c2.x - c1.x),
+        height: Math.abs(c2.y - c1.y),
+    };
+};
+
+// Build an SVG path string mirroring the on-screen quadratic-curve smoothing
+// used by PdfCanvas.tsx (drawSmoothPath). Points are mapped through the page
+// transform so strokes land exactly where they appear on screen, including on
+// rotated pages. The path is expressed in SVG space anchored at the page's
+// top-left (drawSvgPath at x:0, y:pageHeight maps SVG (sx,sy) -> user
+// (sx, pageHeight - sy)).
+const buildSmoothSvgPath = (
+    points: { x: number; y: number }[],
+    space: PageSpace
+): string => {
+    const toSvg = (p: { x: number; y: number }) => {
+        const u = space.toPdf(p.x, p.y);
+        return { x: u.x, y: space.pageHeight - u.y };
+    };
+    const pts = points.map(toSvg);
+    if (pts.length === 0) return '';
+    if (pts.length === 1) {
+        const p = pts[0];
         return `M ${p.x} ${p.y} L ${p.x + 0.01} ${p.y + 0.01}`;
     }
-    let path = `M ${points[0].x} ${points[0].y}`;
-    for (let i = 1; i < points.length - 1; i++) {
-        const cx = (points[i].x + points[i + 1].x) / 2;
-        const cy = (points[i].y + points[i + 1].y) / 2;
-        path += ` Q ${points[i].x} ${points[i].y} ${cx} ${cy}`;
+    let path = `M ${pts[0].x} ${pts[0].y}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+        const cx = (pts[i].x + pts[i + 1].x) / 2;
+        const cy = (pts[i].y + pts[i + 1].y) / 2;
+        path += ` Q ${pts[i].x} ${pts[i].y} ${cx} ${cy}`;
     }
-    const last = points[points.length - 1];
+    const last = pts[pts.length - 1];
     path += ` L ${last.x} ${last.y}`;
     return path;
 };
@@ -70,7 +145,8 @@ const buildSmoothSvgPath = (points: { x: number; y: number }[]): string => {
 export const downloadPdfWithEdits = async (
     originalBlob: Blob,
     filename: string,
-    annotations: Annotation[]
+    annotations: Annotation[],
+    pageRotations: Record<number, number> = {}
 ) => {
     try {
         const arrayBuffer = await originalBlob.arrayBuffer();
@@ -98,15 +174,24 @@ export const downloadPdfWithEdits = async (
             },
         };
 
-        // pdf-lib: y origin is bottom-left. Our overlay coords are top-left in CSS pixels at scale=1.
-        // We assume 1 css px ≈ 1 pdf point (this matches getViewport({scale:1})).
+        // Compute the display rotation of every page (intrinsic /Rotate plus
+        // user rotation from the editor) and bake the user delta into the page
+        // so the exported file opens in the same orientation as the editor.
+        const pageSpaces: PageSpace[] = pages.map((page, i) => {
+            const intrinsic = ((page.getRotation().angle % 360) + 360) % 360;
+            const delta = ((pageRotations[i + 1] || 0) % 360 + 360) % 360;
+            const display = (intrinsic + delta) % 360;
+            if (delta !== 0) page.setRotation(degrees(display));
+            return makePageSpace(page, display);
+        });
 
         for (const ann of annotations) {
             const pageIndex = ann.pageIndex - 1;
             if (pageIndex < 0 || pageIndex >= pages.length) continue;
 
             const page = pages[pageIndex];
-            const { height } = page.getSize();
+            const space = pageSpaces[pageIndex];
+            const textRotation = degrees(space.rotation);
             const color = ann.color && ann.color !== 'transparent' ? hexToRgb(ann.color) : rgb(0, 0, 0);
 
             // ── TEXT ──────────────────────────────────────────────
@@ -118,25 +203,28 @@ export const downloadPdfWithEdits = async (
                 else if (ann.isBold) pdfFont = fonts[cat].bold;
                 else if (ann.isItalic) pdfFont = fonts[cat].italic;
 
-                const xCanvas = ann.x;
-                const yCanvas = ann.y;
-                const baseY = height - yCanvas - textSize * 0.9;
-
-                // Render each line so newlines are preserved
+                // The editable div has 4px top / 8px left padding and 1.4 line
+                // height; the first baseline sits ~1.05em below the line-box top.
+                const lineHeight = textSize * 1.4;
                 const lines = ann.text.split(/\r?\n/);
                 lines.forEach((line, i) => {
+                    const baselineV = (ann.y || 0) + 4 + textSize * 1.05 + i * lineHeight;
+                    const anchor = space.toPdf((ann.x || 0) + 8, baselineV);
                     page.drawText(line, {
-                        x: xCanvas + 8, // align with the 8px left padding of the editable div
-                        y: baseY - i * textSize * 1.4,
+                        x: anchor.x,
+                        y: anchor.y,
                         size: textSize,
                         color,
                         font: pdfFont,
+                        rotate: textRotation,
                     });
-                    if (ann.isUnderline) {
+                    if (ann.isUnderline && line.length > 0) {
                         const w = pdfFont.widthOfTextAtSize(line, textSize);
+                        const startU = space.toPdf((ann.x || 0) + 8, baselineV + 2);
+                        const endU = space.toPdf((ann.x || 0) + 8 + w, baselineV + 2);
                         page.drawLine({
-                            start: { x: xCanvas + 8, y: baseY - i * textSize * 1.4 - 2 },
-                            end: { x: xCanvas + 8 + w, y: baseY - i * textSize * 1.4 - 2 },
+                            start: startU,
+                            end: endU,
                             thickness: Math.max(1, textSize * 0.05),
                             color,
                         });
@@ -146,48 +234,78 @@ export const downloadPdfWithEdits = async (
 
             // ── COMMENT (sticky pin) ──────────────────────────────
             else if (ann.type === 'comment' && ann.x !== undefined && ann.y !== undefined) {
-                const cx = ann.x;
-                const cy = height - ann.y;
+                const center = space.toPdf(ann.x, ann.y);
                 page.drawCircle({
-                    x: cx,
-                    y: cy,
+                    x: center.x,
+                    y: center.y,
                     size: 12,
                     color: rgb(0.882, 0.114, 0.282),
                 });
                 if (ann.text) {
-                    const sansFont = fonts['sans-serif'].normal;
+                    const anchor = space.toPdf(ann.x + 18, ann.y + 4);
                     page.drawText(ann.text, {
-                        x: cx + 18,
-                        y: cy - 4,
+                        x: anchor.x,
+                        y: anchor.y,
                         size: 10,
-                        font: sansFont,
+                        font: fonts['sans-serif'].normal,
                         color: rgb(0.05, 0.09, 0.15),
+                        rotate: textRotation,
                     });
                 }
             }
 
-            // ── DRAW (freehand) ───────────────────────────────────
-            else if (ann.type === 'draw' && ann.points && ann.points.length > 1) {
+            // ── DRAW (freehand pen) ───────────────────────────────
+            else if (ann.type === 'draw' && ann.points && ann.points.length > 0) {
                 const opacity = ann.opacity ?? 1;
-                // pdf-lib's drawSvgPath defaults to (x=0, y=page.height) so the
-                // SVG path's (0,0) maps to the visual top-left of the page – the
-                // same origin our overlay uses, so canvas coordinates work as-is.
-                page.drawSvgPath(buildSmoothSvgPath(ann.points), {
-                    borderColor: color,
-                    borderWidth: ann.thickness || 2,
-                    borderOpacity: opacity,
-                    borderLineCap: LineCapStyle.Round,
-                });
+                const thickness = ann.thickness || 2;
+                if (ann.points.length === 1) {
+                    // A tap leaves a dot on screen – export it as a filled circle.
+                    const p = space.toPdf(ann.points[0].x, ann.points[0].y);
+                    page.drawCircle({
+                        x: p.x,
+                        y: p.y,
+                        size: Math.max(0.5, thickness / 2),
+                        color,
+                        opacity,
+                    });
+                } else {
+                    // drawSvgPath maps SVG y-down coords from its (x, y) anchor,
+                    // so anchor at the page's visual top-left: (0, pageHeight).
+                    page.drawSvgPath(buildSmoothSvgPath(ann.points, space), {
+                        x: 0,
+                        y: space.pageHeight,
+                        borderColor: color,
+                        borderWidth: thickness,
+                        borderOpacity: opacity,
+                        borderLineCap: LineCapStyle.Round,
+                    });
+                }
             }
 
             // ── HIGHLIGHT (freehand marker) ───────────────────────
-            else if (ann.type === 'highlight' && ann.points && ann.points.length > 1) {
-                page.drawSvgPath(buildSmoothSvgPath(ann.points), {
-                    borderColor: color,
-                    borderWidth: ann.thickness || 16,
-                    borderOpacity: 0.4,
-                    borderLineCap: LineCapStyle.Round,
-                });
+            else if (ann.type === 'highlight' && ann.points && ann.points.length > 0) {
+                const thickness = ann.thickness || 16;
+                if (ann.points.length === 1) {
+                    const p = space.toPdf(ann.points[0].x, ann.points[0].y);
+                    page.drawCircle({
+                        x: p.x,
+                        y: p.y,
+                        size: Math.max(0.5, thickness / 2),
+                        color,
+                        opacity: 0.4,
+                        blendMode: BlendMode.Multiply,
+                    });
+                } else {
+                    page.drawSvgPath(buildSmoothSvgPath(ann.points, space), {
+                        x: 0,
+                        y: space.pageHeight,
+                        borderColor: color,
+                        borderWidth: thickness,
+                        borderOpacity: 0.4,
+                        borderLineCap: LineCapStyle.Round,
+                        blendMode: BlendMode.Multiply,
+                    });
+                }
             }
 
             // ── TEXT-HIGHLIGHT / UNDERLINE / STRIKETHROUGH ────────
@@ -195,25 +313,27 @@ export const downloadPdfWithEdits = async (
                 const style = ann.markupStyle || 'highlight';
                 ann.rects.forEach((r) => {
                     if (style === 'highlight') {
+                        // Multiply blend keeps the text legible underneath,
+                        // matching the on-screen canvas compositing.
                         page.drawRectangle({
-                            x: r.x,
-                            y: height - r.y - r.h,
-                            width: r.w,
-                            height: r.h,
+                            ...rectToPdf(space, r.x, r.y, r.w, r.h),
                             color,
-                            opacity: 0.4,
+                            opacity: 0.45,
+                            blendMode: BlendMode.Multiply,
                         });
                     } else if (style === 'underline') {
+                        const yV = r.y + r.h - 1;
                         page.drawLine({
-                            start: { x: r.x, y: height - r.y - r.h + 1 },
-                            end: { x: r.x + r.w, y: height - r.y - r.h + 1 },
+                            start: space.toPdf(r.x, yV),
+                            end: space.toPdf(r.x + r.w, yV),
                             thickness: 1.5,
                             color,
                         });
                     } else if (style === 'strikethrough') {
+                        const yV = r.y + r.h / 2;
                         page.drawLine({
-                            start: { x: r.x, y: height - r.y - r.h / 2 },
-                            end: { x: r.x + r.w, y: height - r.y - r.h / 2 },
+                            start: space.toPdf(r.x, yV),
+                            end: space.toPdf(r.x + r.w, yV),
                             thickness: 1.5,
                             color,
                         });
@@ -229,70 +349,58 @@ export const downloadPdfWithEdits = async (
                 ann.width !== undefined &&
                 ann.height !== undefined
             ) {
-                const x0 = ann.width < 0 ? ann.x + ann.width : ann.x;
-                const y0Canvas = ann.height < 0 ? ann.y + ann.height : ann.y;
-                const w = Math.abs(ann.width);
-                const h = Math.abs(ann.height);
                 const fill =
                     ann.fillColor && ann.fillColor !== 'transparent'
                         ? hexToRgb(ann.fillColor)
                         : undefined;
+                const hasStroke = ann.color !== 'transparent';
                 const borderWidth = ann.thickness || 2;
 
                 if (ann.shapeType === 'rectangle') {
                     page.drawRectangle({
-                        x: x0,
-                        y: height - y0Canvas - h,
-                        width: w,
-                        height: h,
-                        borderColor: ann.color === 'transparent' ? undefined : color,
-                        borderWidth: ann.color === 'transparent' ? 0 : borderWidth,
+                        ...rectToPdf(space, ann.x, ann.y, ann.width, ann.height),
+                        borderColor: hasStroke ? color : undefined,
+                        borderWidth: hasStroke ? borderWidth : 0,
                         color: fill,
                     });
                 } else if (ann.shapeType === 'circle') {
+                    const rect = rectToPdf(space, ann.x, ann.y, ann.width, ann.height);
                     page.drawEllipse({
-                        x: x0 + w / 2,
-                        y: height - y0Canvas - h / 2,
-                        xScale: w / 2,
-                        yScale: h / 2,
-                        borderColor: color,
-                        borderWidth,
+                        x: rect.x + rect.width / 2,
+                        y: rect.y + rect.height / 2,
+                        xScale: rect.width / 2,
+                        yScale: rect.height / 2,
+                        borderColor: hasStroke ? color : undefined,
+                        borderWidth: hasStroke ? borderWidth : 0,
                         color: fill,
                     });
                 } else if (ann.shapeType === 'line') {
                     page.drawLine({
-                        start: { x: ann.x, y: height - ann.y },
-                        end: { x: ann.x + ann.width, y: height - (ann.y + ann.height) },
+                        start: space.toPdf(ann.x, ann.y),
+                        end: space.toPdf(ann.x + ann.width, ann.y + ann.height),
                         thickness: borderWidth,
                         color,
                     });
                 } else if (ann.shapeType === 'arrow') {
-                    const sx = ann.x;
-                    const sy = height - ann.y;
-                    const ex = ann.x + ann.width;
-                    const ey = height - (ann.y + ann.height);
-                    page.drawLine({
-                        start: { x: sx, y: sy },
-                        end: { x: ex, y: ey },
-                        thickness: borderWidth,
-                        color,
-                    });
-                    const angle = Math.atan2(ey - sy, ex - sx);
+                    const start = space.toPdf(ann.x, ann.y);
+                    const end = space.toPdf(ann.x + ann.width, ann.y + ann.height);
+                    page.drawLine({ start, end, thickness: borderWidth, color });
+                    const angle = Math.atan2(end.y - start.y, end.x - start.x);
                     const arrowSize = Math.max(8, borderWidth * 4);
                     page.drawLine({
-                        start: { x: ex, y: ey },
+                        start: end,
                         end: {
-                            x: ex - arrowSize * Math.cos(angle - Math.PI / 6),
-                            y: ey - arrowSize * Math.sin(angle - Math.PI / 6),
+                            x: end.x - arrowSize * Math.cos(angle - Math.PI / 6),
+                            y: end.y - arrowSize * Math.sin(angle - Math.PI / 6),
                         },
                         thickness: borderWidth,
                         color,
                     });
                     page.drawLine({
-                        start: { x: ex, y: ey },
+                        start: end,
                         end: {
-                            x: ex - arrowSize * Math.cos(angle + Math.PI / 6),
-                            y: ey - arrowSize * Math.sin(angle + Math.PI / 6),
+                            x: end.x - arrowSize * Math.cos(angle + Math.PI / 6),
+                            y: end.y - arrowSize * Math.sin(angle + Math.PI / 6),
                         },
                         thickness: borderWidth,
                         color,
@@ -300,7 +408,7 @@ export const downloadPdfWithEdits = async (
                 }
             }
 
-            // ── SIGNATURE (image) ─────────────────────────────────
+            // ── SIGNATURE / IMAGE STAMP ───────────────────────────
             else if (
                 ann.type === 'signature' &&
                 ann.imageDataUrl &&
@@ -314,12 +422,15 @@ export const downloadPdfWithEdits = async (
                     : await pdfDoc.embedJpg(bytes);
                 const w = ann.width || 200;
                 const h = ann.height || (img.height / img.width) * w;
+                // drawImage rotates around the image's bottom-left corner, so
+                // anchor that corner (viewport bottom-left of the placed rect).
+                const anchor = space.toPdf(ann.x, ann.y + h);
                 page.drawImage(img, {
-                    x: ann.x,
-                    y: height - ann.y - h,
+                    x: anchor.x,
+                    y: anchor.y,
                     width: w,
                     height: h,
-                    rotate: degrees(0),
+                    rotate: textRotation,
                 });
             }
         }
