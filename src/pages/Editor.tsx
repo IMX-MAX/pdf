@@ -9,7 +9,6 @@ import LeftSidebar from '@/components/editor/LeftSidebar';
 import PropertiesPanel from '@/components/editor/PropertiesPanel';
 import StatusBar from '@/components/editor/StatusBar';
 import SignaturePad from '@/components/editor/SignaturePad';
-import { useAuth } from '@/contexts/AuthContext';
 import { useEditorStore } from '@/store/editorStore';
 import BrandLogo from '@/components/BrandLogo';
 import {
@@ -21,12 +20,11 @@ import {
     PanelLeftOpen,
     PanelRightOpen,
 } from 'lucide-react';
-import { LocalPdf } from './Dashboard';
+import { LocalPdfRecord } from '@/lib/indexedDB';
 
 export default function Editor() {
     const { docId } = useParams<{ docId: string }>();
     const navigate = useNavigate();
-    const { user } = useAuth();
     const {
         annotations,
         setAnnotations,
@@ -46,7 +44,7 @@ export default function Editor() {
     } = useEditorStore();
 
     const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
-    const [pdfMeta, setPdfMeta] = useState<LocalPdf | null>(null);
+    const [pdfMeta, setPdfMeta] = useState<LocalPdfRecord | null>(null);
     const [fileUrl, setFileUrl] = useState<string | null>(null);
     const [rawBlob, setRawBlob] = useState<Blob | null>(null);
     const [loading, setLoading] = useState(true);
@@ -77,7 +75,7 @@ export default function Editor() {
             } catch (e) {
                 console.error('Failed to load PDF document', e);
                 alert('Document not found');
-                navigate('/dashboard');
+                navigate('/');
             } finally {
                 setLoading(false);
             }
@@ -188,7 +186,7 @@ export default function Editor() {
                 <div className="flex items-center gap-2 min-w-0">
                     <BrandLogo showWordmark={false} imageClassName="h-5" className="mr-1" />
                     <button
-                        onClick={() => navigate('/dashboard')}
+                        onClick={() => navigate('/')}
                         className="inline-flex items-center gap-1 px-2 py-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors text-[12px] font-medium font-['Satoshi']"
                     >
                         <ChevronLeft size={14} />
@@ -273,9 +271,6 @@ export default function Editor() {
                         )}
                     </div>
 
-                    <div className="w-7 h-7 bg-gradient-to-br from-slate-800 to-slate-600 rounded-full flex items-center justify-center text-white font-semibold text-[12px] ml-1 shadow-sm">
-                        {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
-                    </div>
                 </div>
             </header>
 

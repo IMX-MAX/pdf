@@ -1,21 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
-import { account } from '@/lib/appwrite';
-import { listPdfsLocal, savePdfLocal, deletePdfLocal } from '@/lib/indexedDB';
-import { FileText, Search, Upload, Loader2, X, LogOut, MoreHorizontal, Clock } from 'lucide-react';
+import { listPdfsLocal, savePdfLocal, deletePdfLocal, LocalPdfRecord } from '@/lib/indexedDB';
+import { FileText, Search, Upload, Loader2, X, MoreHorizontal, Clock } from 'lucide-react';
 import { useDropzone } from 'react-dropzone';
 import BrandLogo from '@/components/BrandLogo';
 
-export interface LocalPdf {
-    $id: string;
-    userId: string;
-    fileName: string;
-    storageFileId: string;
-    uploadedAt: string;
-    lastModified?: string;
-    annotations?: any[];
-}
+export type LocalPdf = LocalPdfRecord;
 
 function formatRelative(iso: string) {
     const t = new Date(iso).getTime();
@@ -32,28 +22,20 @@ function formatRelative(iso: string) {
 }
 
 export default function Dashboard() {
-    const { user, checkAuth } = useAuth();
     const navigate = useNavigate();
     const [pdfs, setPdfs] = useState<LocalPdf[]>([]);
     const [loading, setLoading] = useState(true);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadModalOpen, setUploadModalOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
-    const [menuOpen, setMenuOpen] = useState(false);
     const [openRowMenu, setOpenRowMenu] = useState<string | null>(null);
-    const menuRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        if (user) fetchPdfs();
-    }, [user]);
+        fetchPdfs();
+    }, []);
 
     useEffect(() => {
-        const onDocClick = (e: MouseEvent) => {
-            if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-                setMenuOpen(false);
-            }
-            setOpenRowMenu(null);
-        };
+        const onDocClick = () => setOpenRowMenu(null);
         document.addEventListener('mousedown', onDocClick);
         return () => document.removeEventListener('mousedown', onDocClick);
     }, []);
@@ -61,20 +43,12 @@ export default function Dashboard() {
     const fetchPdfs = async () => {
         try {
             setLoading(true);
-            const documents = await listPdfsLocal(user?.$id as string);
-            setPdfs(documents);
+            setPdfs(await listPdfsLocal());
         } catch (error) {
             console.error('Failed to fetch PDFs', error);
         } finally {
             setLoading(false);
         }
-    };
-
-    const handleLogout = async () => {
-        setMenuOpen(false);
-        await account.deleteSession('current');
-        await checkAuth();
-        navigate('/login');
     };
 
     const handleDelete = async (docId: string, storageFileId: string) => {
@@ -98,7 +72,7 @@ export default function Dashboard() {
 
         try {
             setIsUploading(true);
-            const doc = await savePdfLocal(user?.$id as string, file);
+            const doc = await savePdfLocal(file);
             setPdfs((prev) => [doc, ...prev]);
             setUploadModalOpen(false);
             navigate(`/editor/${doc.$id}`);
@@ -123,17 +97,15 @@ export default function Dashboard() {
         [pdfs, searchQuery]
     );
 
-    const initial = user?.name ? user.name.charAt(0).toUpperCase() : 'U';
-
     return (
         <div className="min-h-screen bg-[#F3F5F8] text-slate-800">
             <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
                 <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5 sm:px-8">
                     <button
                         type="button"
-                        onClick={() => navigate('/dashboard')}
+                        onClick={() => navigate('/')}
                         className="shrink-0"
-                        aria-label="Dashboard"
+                        aria-label="Home"
                     >
                         <BrandLogo showWordmark imageClassName="h-6" />
                     </button>
@@ -149,40 +121,9 @@ export default function Dashboard() {
                         />
                     </div>
 
-                    <div className="relative shrink-0" ref={menuRef}>
-                        <button
-                            type="button"
-                            onClick={() => setMenuOpen((v) => !v)}
-                            className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-500 text-sm font-bold text-white shadow-sm transition hover:bg-teal-600"
-                            title={user?.email}
-                            aria-haspopup="menu"
-                            aria-expanded={menuOpen}
-                        >
-                            {initial}
-                        </button>
-                        {menuOpen && (
-                            <div
-                                role="menu"
-                                className="absolute right-0 mt-2 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
-                            >
-                                <div className="border-b border-slate-100 px-3 py-2.5">
-                                    <p className="truncate text-sm font-semibold text-slate-900">
-                                        {user?.name || 'Account'}
-                                    </p>
-                                    <p className="truncate text-xs text-slate-500">{user?.email}</p>
-                                </div>
-                                <button
-                                    type="button"
-                                    role="menuitem"
-                                    onClick={handleLogout}
-                                    className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50"
-                                >
-                                    <LogOut className="h-4 w-4" />
-                                    Sign out
-                                </button>
-                            </div>
-                        )}
-                    </div>
+                    <span className="hidden shrink-0 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-500 sm:inline">
+                        Local only
+                    </span>
                 </div>
             </header>
 
@@ -196,7 +137,7 @@ export default function Dashboard() {
                             Your documents
                         </h1>
                         <p className="mt-1.5 text-sm text-slate-500">
-                            Upload a PDF to edit, annotate, and download with your changes.
+                            Upload a PDF to edit, annotate, and download. Files stay in this browser.
                         </p>
                     </div>
                     <button
@@ -220,7 +161,7 @@ export default function Dashboard() {
                         </div>
                         <h2 className="text-lg font-semibold text-slate-900">Add your first PDF</h2>
                         <p className="mt-1 max-w-sm text-sm text-slate-500">
-                            Drop a file or click to upload. Everything stays on this device.
+                            Drop a file or click to upload. No account required.
                         </p>
                     </button>
                 )}
@@ -301,7 +242,10 @@ export default function Dashboard() {
                                                     <MoreHorizontal className="h-4 w-4" />
                                                 </button>
                                                 {openRowMenu === pdf.$id && (
-                                                    <div className="absolute right-0 z-20 mt-1 w-36 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                                                    <div
+                                                        className="absolute right-0 z-20 mt-1 w-36 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
+                                                        onMouseDown={(e) => e.stopPropagation()}
+                                                    >
                                                         <button
                                                             type="button"
                                                             onClick={() =>

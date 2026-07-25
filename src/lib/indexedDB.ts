@@ -1,18 +1,20 @@
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
 
+export interface LocalPdfRecord {
+  $id: string;
+  userId: string;
+  fileName: string;
+  storageFileId: string;
+  uploadedAt: string;
+  lastModified?: string;
+  annotations?: any[];
+  pageRotations?: Record<number, number>;
+}
+
 interface NafenDB extends DBSchema {
   pdfs: {
     key: string;
-    value: {
-      $id: string;
-      userId: string;
-      fileName: string;
-      storageFileId: string;
-      uploadedAt: string;
-      lastModified?: string;
-      annotations?: any[]; // Added annotations field
-      pageRotations?: Record<number, number>;
-    };
+    value: LocalPdfRecord;
     indexes: { 'by-user': string };
   };
   files: {
@@ -20,6 +22,8 @@ interface NafenDB extends DBSchema {
     value: Blob;
   };
 }
+
+const LOCAL_USER_ID = 'local';
 
 let dbPromise: Promise<IDBPDatabase<NafenDB>> | null = null;
 
@@ -40,18 +44,16 @@ export const initDB = () => {
   return dbPromise;
 };
 
-export const savePdfLocal = async (userId: string, file: File) => {
+export const savePdfLocal = async (file: File) => {
   const db = await initDB();
   const id = crypto.randomUUID();
   const storageFileId = crypto.randomUUID();
 
-  // Save the blob
   await db.put('files', file, storageFileId);
 
-  // Save the metadata
-  const metadata = {
+  const metadata: LocalPdfRecord = {
     $id: id,
-    userId,
+    userId: LOCAL_USER_ID,
     fileName: file.name,
     storageFileId,
     uploadedAt: new Date().toISOString(),
@@ -61,13 +63,10 @@ export const savePdfLocal = async (userId: string, file: File) => {
   return metadata;
 };
 
-export const listPdfsLocal = async (userId: string) => {
+export const listPdfsLocal = async () => {
   const db = await initDB();
-  const tx = db.transaction('pdfs', 'readonly');
-  const index = tx.store.index('by-user');
-  let pdfs = await index.getAll(userId);
+  const pdfs = await db.getAll('pdfs');
 
-  // Most recently opened/edited first, then upload time
   pdfs.sort((a, b) => {
     const aTime = new Date(a.lastModified || a.uploadedAt).getTime();
     const bTime = new Date(b.lastModified || b.uploadedAt).getTime();
