@@ -36,6 +36,11 @@ body {
   font-family: 'Satoshi', sans-serif;
 }
 
+/* Auth pages stay distinct from the product dashboard shell */
+body:has(.auth-form-in) {
+  background: #eef2f6;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
@@ -155,4 +160,75 @@ input[type='range']::-moz-range-thumb {
 /* Make the text layer obviously text-selectable when interactive */
 .text-layer-active span {
   cursor: text;
+}
+
+/* Auth entry atmosphere + motion */
+.auth-mist {
+  background:
+    radial-gradient(ellipse 80% 60% at 15% 20%, rgba(20, 184, 166, 0.12), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 85% 75%, rgba(15, 18, 23, 0.06), transparent 50%),
+    linear-gradient(160deg, #eef2f6 0%, #e4eaf1 45%, #f4f7fa 100%);
+}
+
+.auth-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  mix-blend-mode: multiply;
+}
+
+@keyframes auth-brand-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes auth-form-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes auth-mark-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(10px, -14px, 0) rotate(2deg);
+  }
+}
+
+.auth-brand-in {
+  animation: auth-brand-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-form-in {
+  animation: auth-form-in 0.75s 0.12s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-mark-drift {
+  animation: auth-mark-drift 14s ease-in-out infinite;
+}
+
+.auth-mark-drift-delayed {
+  animation: auth-mark-drift 18s ease-in-out infinite reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-brand-in,
+  .auth-form-in,
+  .auth-mark-drift,
+  .auth-mark-drift-delayed {
+    animation: none;
+  }
 }

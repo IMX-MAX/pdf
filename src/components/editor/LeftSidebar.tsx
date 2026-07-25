@@ -388,7 +388,8 @@ function SearchPanel({
             for (let p = 1; p <= pdfDoc.numPages; p++) {
                 const page = await pdfDoc.getPage(p);
                 const content = await page.getTextContent();
-                const fullText = content.items.map((it: any) => it.str || '').join(' ');
+                // Match PdfCanvas concat (no spaces) so on-page highlights align with hit count
+                const fullText = content.items.map((it: any) => it.str || '').join('');
                 let m: RegExpExecArray | null;
                 while ((m = re.exec(fullText)) !== null) {
                     const start = Math.max(0, m.index - 30);

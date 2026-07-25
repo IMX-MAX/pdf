@@ -6,8 +6,7 @@ import clsx from 'clsx';
 type Tab = 'draw' | 'type' | 'upload';
 
 const SIG_FONTS = [
-    { label: 'Caveat', value: '"Caveat", "Brush Script MT", cursive' },
-    { label: 'Script', value: '"Pacifico", "Lucida Handwriting", cursive' },
+    { label: 'Script', value: '"Segoe Script", "Brush Script MT", cursive' },
     { label: 'Italic', value: 'Georgia, "Times New Roman", serif' },
     { label: 'Sans', value: '"Satoshi", system-ui, sans-serif' },
 ];
@@ -52,13 +51,25 @@ export default function SignaturePad() {
         }
     }, [signatureModalOpen, tab]);
 
+    const pointerToCanvas = (e: React.PointerEvent<HTMLCanvasElement>) => {
+        const c = canvasRef.current!;
+        const r = c.getBoundingClientRect();
+        const scaleX = c.width / r.width;
+        const scaleY = c.height / r.height;
+        return {
+            x: (e.clientX - r.left) * scaleX,
+            y: (e.clientY - r.top) * scaleY,
+            scale: (scaleX + scaleY) / 2,
+        };
+    };
+
     const startDraw = (e: React.PointerEvent<HTMLCanvasElement>) => {
         const c = canvasRef.current;
         if (!c) return;
         c.setPointerCapture(e.pointerId);
         drawing.current = true;
-        const r = c.getBoundingClientRect();
-        lastPos.current = { x: e.clientX - r.left, y: e.clientY - r.top };
+        const p = pointerToCanvas(e);
+        lastPos.current = { x: p.x, y: p.y };
     };
 
     const moveDraw = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -67,19 +78,17 @@ export default function SignaturePad() {
         if (!c) return;
         const ctx = c.getContext('2d');
         if (!ctx || !lastPos.current) return;
-        const r = c.getBoundingClientRect();
-        const x = e.clientX - r.left;
-        const y = e.clientY - r.top;
-        const pressure = (e as any).pressure ? Math.max(0.4, (e as any).pressure) : 1;
+        const p = pointerToCanvas(e);
+        const pressure = e.pressure ? Math.max(0.4, e.pressure) : 1;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.strokeStyle = ink;
-        ctx.lineWidth = 2.2 * pressure;
+        ctx.lineWidth = 2.2 * pressure * p.scale;
         ctx.beginPath();
         ctx.moveTo(lastPos.current.x, lastPos.current.y);
-        ctx.lineTo(x, y);
+        ctx.lineTo(p.x, p.y);
         ctx.stroke();
-        lastPos.current = { x, y };
+        lastPos.current = { x: p.x, y: p.y };
         hasInkRef.current = true;
         setHasInk(true);
     };

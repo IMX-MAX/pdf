@@ -965,23 +965,8 @@ const PdfPage = ({
                 }
                 if (ann.color !== 'transparent') ctx.stroke();
                 ctx.restore();
-            } else if (ann.type === 'comment') {
-                if (ann.x === undefined || ann.y === undefined) return;
-                ctx.save();
-                ctx.globalAlpha = baseAlpha;
-                const x = ann.x * zoomScale;
-                const y = ann.y * zoomScale;
-                ctx.fillStyle = '#e11d48';
-                ctx.beginPath();
-                ctx.arc(x, y, 12 * zoomScale, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = 'white';
-                ctx.font = `bold ${10 * zoomScale}px sans-serif`;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText('+', x, y);
-                ctx.restore();
             }
+            // Comments render as DOM stickies — skip canvas pin to avoid double UI.
         });
 
         // Marquee selection box
@@ -1287,6 +1272,7 @@ const PdfPage = ({
             const dataUrl = activeTool === 'signature' ? signatureDataUrl : stampDataUrl;
             if (!dataUrl) {
                 if (activeTool === 'signature') setSignatureModalOpen(true);
+                else useEditorStore.getState().requestImagePicker();
                 return;
             }
             const img = new Image();
@@ -1579,10 +1565,9 @@ const PdfPage = ({
         []
     );
 
-    const textLayerInteractive = useMemo<ToolType[]>(
-        () => ['select', 'highlight', 'type'],
-        []
-    );
+    // Only Highlight needs native PDF text selection. Select/Type must hit the
+    // overlay above the text layer or placement/selection over text breaks.
+    const textLayerInteractive = useMemo<ToolType[]>(() => ['highlight'], []);
 
     return (
         <div
@@ -1741,8 +1726,21 @@ const PdfCanvas = forwardRef<PdfCanvasHandle, PdfCanvasProps>(
             const handleKeyDown = (e: KeyboardEvent) => {
                 if (e.key === 'Backspace' || e.key === 'Delete') {
                     if (inEditableField()) return;
-                    const { selectedAnnotationIds, removeAnnotations } = useEditorStore.getState();
-                    if (selectedAnnotationIds.length > 0) removeAnnotations(selectedAnnotationIds);
+                    const {
+                        selectedAnnotationIds,
+                        activeTextAnnotationId,
+                        removeAnnotations,
+                        removeAnnotation,
+                        setActiveTextAnnotationId,
+                    } = useEditorStore.getState();
+                    if (selectedAnnotationIds.length > 0) {
+                        removeAnnotations(selectedAnnotationIds);
+                        return;
+                    }
+                    if (activeTextAnnotationId) {
+                        removeAnnotation(activeTextAnnotationId);
+                        setActiveTextAnnotationId(null);
+                    }
                     return;
                 }
                 if (e.key === 'Escape') {

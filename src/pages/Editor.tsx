@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import * as pdfjsLib from 'pdfjs-dist';
-import { getPdfLocal, getPdfFileLocal, savePdfAnnotationsLocal } from '@/lib/indexedDB';
+import { getPdfLocal, getPdfFileLocal, savePdfAnnotationsLocal, touchPdfOpenedLocal } from '@/lib/indexedDB';
 import { downloadBlob, downloadPdfWithEdits } from '@/lib/pdfUtils';
 import Toolbar from '@/components/editor/Toolbar';
 import PdfCanvas, { PdfCanvasHandle } from '@/components/editor/PdfCanvas';
@@ -14,9 +14,6 @@ import { useEditorStore } from '@/store/editorStore';
 import BrandLogo from '@/components/BrandLogo';
 import {
     ChevronLeft,
-    Share2,
-    Bell,
-    HelpCircle,
     Loader2,
     Download,
     ChevronDown,
@@ -45,6 +42,7 @@ export default function Editor() {
         currentPage,
         nextSearchHit,
         prevSearchHit,
+        setZoomScale,
     } = useEditorStore();
 
     const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
@@ -67,6 +65,7 @@ export default function Editor() {
                 clearAnnotations();
                 const doc = await getPdfLocal(docId);
                 setPdfMeta(doc);
+                void touchPdfOpenedLocal(docId);
 
                 if (doc.annotations) setAnnotations(doc.annotations);
                 setPageRotations(doc.pageRotations || {});
@@ -137,6 +136,17 @@ export default function Editor() {
                 return;
             }
 
+            if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) {
+                e.preventDefault();
+                setZoomScale((s) => Math.min(4, s + 0.1));
+                return;
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key === '-') {
+                e.preventDefault();
+                setZoomScale((s) => Math.max(0.25, s - 0.1));
+                return;
+            }
+
             if (inField) return;
 
             if (e.key === '[') {
@@ -160,6 +170,7 @@ export default function Editor() {
         prevSearchHit,
         setLeftSidebarOpen,
         setLeftSidebarTab,
+        setZoomScale,
     ]);
 
     if (loading) {
@@ -262,25 +273,6 @@ export default function Editor() {
                         )}
                     </div>
 
-                    <button className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-[12px] font-medium shadow-sm">
-                        <Share2 size={13} />
-                        Share
-                    </button>
-
-                    <div className="w-px h-5 bg-slate-200 mx-1" />
-
-                    <button
-                        className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md"
-                        title="Help"
-                    >
-                        <HelpCircle size={15} />
-                    </button>
-                    <button
-                        className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md"
-                        title="Notifications"
-                    >
-                        <Bell size={15} />
-                    </button>
                     <div className="w-7 h-7 bg-gradient-to-br from-slate-800 to-slate-600 rounded-full flex items-center justify-center text-white font-semibold text-[12px] ml-1 shadow-sm">
                         {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
                     </div>

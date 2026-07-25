@@ -66,11 +66,24 @@ export const listPdfsLocal = async (userId: string) => {
   const tx = db.transaction('pdfs', 'readonly');
   const index = tx.store.index('by-user');
   let pdfs = await index.getAll(userId);
-  
-  // Sort by uploadedAt descending
-  pdfs.sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
-  
+
+  // Most recently opened/edited first, then upload time
+  pdfs.sort((a, b) => {
+    const aTime = new Date(a.lastModified || a.uploadedAt).getTime();
+    const bTime = new Date(b.lastModified || b.uploadedAt).getTime();
+    return bTime - aTime;
+  });
+
   return pdfs;
+};
+
+/** Bump lastModified so the dashboard “recent” list reflects opens. */
+export const touchPdfOpenedLocal = async (id: string) => {
+  const db = await initDB();
+  const metadata = await db.get('pdfs', id);
+  if (!metadata) return;
+  metadata.lastModified = new Date().toISOString();
+  await db.put('pdfs', metadata);
 };
 
 export const getPdfLocal = async (id: string) => {

@@ -11,7 +11,6 @@ import {
     Highlighter,
     Pen,
     MessageSquarePlus,
-    Sparkles,
     PenLine,
     Image as ImageIcon,
 } from 'lucide-react';
@@ -50,6 +49,7 @@ export default function Toolbar() {
         futureAnnotations,
         setSignatureModalOpen,
         setStampDataUrl,
+        imagePickerRequest,
     } = useEditorStore();
 
     const imageInputRef = React.useRef<HTMLInputElement>(null);
@@ -65,6 +65,10 @@ export default function Toolbar() {
             imageInputRef.current?.click();
         }
     };
+
+    React.useEffect(() => {
+        if (imagePickerRequest > 0) imageInputRef.current?.click();
+    }, [imagePickerRequest]);
 
     const onImageFile = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -186,16 +190,7 @@ export default function Toolbar() {
                 ))}
             </div>
 
-            {/* RIGHT: AI / extras */}
-            <div className="flex items-center gap-0.5">
-                <button
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-purple-600 hover:bg-purple-50 transition-colors"
-                    title="AI Tools"
-                >
-                    <Sparkles size={15} />
-                    <span className="text-[12px] font-medium hidden md:inline">AI</span>
-                </button>
-            </div>
+            <div className="w-16 shrink-0" aria-hidden />
         </div>
     );
 }

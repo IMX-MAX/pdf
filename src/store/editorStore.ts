@@ -105,6 +105,8 @@ export interface EditorState {
 
     // ── Image stamp ──────────────────────────────────────────
     stampDataUrl: string | null;
+    /** Bump to request the toolbar image file picker */
+    imagePickerRequest: number;
 
     // ── Document / view state ────────────────────────────────
     zoomScale: number;
@@ -153,6 +155,7 @@ export interface EditorState {
     setSignatureDataUrl: (dataUrl: string | null) => void;
     setSignatureModalOpen: (open: boolean) => void;
     setStampDataUrl: (dataUrl: string | null) => void;
+    requestImagePicker: () => void;
 
     // ── Setters: view ────────────────────────────────────────
     setZoomScale: (scale: number | ((prev: number) => number)) => void;
@@ -216,6 +219,7 @@ export const useEditorStore = create<EditorState>((set) => ({
 
     // image stamp
     stampDataUrl: null,
+    imagePickerRequest: 0,
 
     // view
     zoomScale: 1.25,
@@ -264,6 +268,7 @@ export const useEditorStore = create<EditorState>((set) => ({
     setSignatureDataUrl: (dataUrl) => set({ signatureDataUrl: dataUrl }),
     setSignatureModalOpen: (open) => set({ signatureModalOpen: open }),
     setStampDataUrl: (dataUrl) => set({ stampDataUrl: dataUrl }),
+    requestImagePicker: () => set((s) => ({ imagePickerRequest: s.imagePickerRequest + 1 })),
 
     // view setters
     setZoomScale: (scale) =>
