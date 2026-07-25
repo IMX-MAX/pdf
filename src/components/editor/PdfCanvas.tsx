@@ -92,13 +92,17 @@ type ResizeHandle = 'nw' | 'ne' | 'sw' | 'se';
 
 const RESIZE_HANDLE_SIZE = 8;
 
+const RESIZABLE_TYPES = new Set(['shape', 'signature', 'text', 'comment']);
+
 const getResizeHandleAt = (
     a: Annotation,
     px: number,
     py: number,
     zoomScale: number
 ): ResizeHandle | null => {
-    if (!['shape', 'signature', 'text', 'comment'].includes(a.type)) return null;
+    // Lines/arrows keep endpoint feel via shape bounds corners; freehand/markup are not resized.
+    if (!RESIZABLE_TYPES.has(a.type)) return null;
+    if (a.type === 'shape' && (a.shapeType === 'line' || a.shapeType === 'arrow')) return null;
     const b = annotationBounds(a);
     if (!b) return null;
     const hitRadius = RESIZE_HANDLE_SIZE / zoomScale;
@@ -112,12 +116,66 @@ const getResizeHandleAt = (
     return hit?.handle || null;
 };
 
+const pointInBounds = (
+    b: { x: number; y: number; w: number; h: number },
+    px: number,
+    py: number,
+    pad = 0
+) => px >= b.x - pad && px <= b.x + b.w + pad && py >= b.y - pad && py <= b.y + b.h + pad;
+
+/**
+ * Hit-test an annotation.
+ * - `precise`: stroke/edge aware (eraser + drawing tools)
+ * - `select`: consistent clickable bounds so every type selects the same way
+ */
 const hitTestAnnotation = (
     a: Annotation,
     px: number,
     py: number,
-    tolerance = 6
+    tolerance = 6,
+    mode: 'precise' | 'select' = 'precise'
 ): boolean => {
+    if (mode === 'select') {
+        if (a.type === 'shape' && (a.shapeType === 'line' || a.shapeType === 'arrow')) {
+            return (
+                pointToSegmentDist(
+                    px,
+                    py,
+                    a.x ?? 0,
+                    a.y ?? 0,
+                    (a.x ?? 0) + (a.width ?? 0),
+                    (a.y ?? 0) + (a.height ?? 0)
+                ) < Math.max(tolerance, (a.thickness || 2) / 2 + 4)
+            );
+        }
+        if (a.type === 'draw' || a.type === 'highlight') {
+            if (!a.points || a.points.length === 0) return false;
+            // Prefer stroke hit, fall back to padded bounds for easier selection.
+            if (a.points.length === 1) {
+                return dist(px, py, a.points[0].x, a.points[0].y) < Math.max(tolerance, 8);
+            }
+            const t = Math.max(tolerance, (a.thickness || 2) / 2 + 4);
+            for (let i = 1; i < a.points.length; i++) {
+                if (
+                    pointToSegmentDist(
+                        px,
+                        py,
+                        a.points[i - 1].x,
+                        a.points[i - 1].y,
+                        a.points[i].x,
+                        a.points[i].y
+                    ) < t
+                ) {
+                    return true;
+                }
+            }
+            const b = annotationBounds(a);
+            return !!b && pointInBounds(b, px, py, 4);
+        }
+        const b = annotationBounds(a);
+        return !!b && pointInBounds(b, px, py, 2);
+    }
+
     if (a.type === 'draw' || a.type === 'highlight') {
         if (!a.points || a.points.length === 0) return false;
         if (a.points.length === 1) return dist(px, py, a.points[0].x, a.points[0].y) < tolerance;
@@ -162,13 +220,11 @@ const hitTestAnnotation = (
             const rx = b.w / 2 || 1;
             const ry = b.h / 2 || 1;
             const v = ((px - cx) * (px - cx)) / (rx * rx) + ((py - cy) * (py - cy)) / (ry * ry);
-            // Hit if inside (filled) or near border (stroked)
             if (a.fillColor && a.fillColor !== 'transparent') return v <= 1.05;
             return Math.abs(v - 1) < 0.18;
         }
-        // rectangle / signature box
         if (a.fillColor && a.fillColor !== 'transparent') {
-            return px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h;
+            return pointInBounds(b, px, py);
         }
         const onLeft = Math.abs(px - b.x) < tolerance && py >= b.y - tolerance && py <= b.y + b.h + tolerance;
         const onRight = Math.abs(px - (b.x + b.w)) < tolerance && py >= b.y - tolerance && py <= b.y + b.h + tolerance;
@@ -176,15 +232,10 @@ const hitTestAnnotation = (
         const onBot = Math.abs(py - (b.y + b.h)) < tolerance && px >= b.x - tolerance && px <= b.x + b.w + tolerance;
         return onLeft || onRight || onTop || onBot;
     }
-    if (a.type === 'signature') {
+    if (a.type === 'signature' || a.type === 'text' || a.type === 'comment') {
         const b = annotationBounds(a);
         if (!b) return false;
-        return px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h;
-    }
-    if (a.type === 'text' || a.type === 'comment') {
-        const b = annotationBounds(a);
-        if (!b) return false;
-        return px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h;
+        return pointInBounds(b, px, py);
     }
     return false;
 };
@@ -243,20 +294,27 @@ const TextAnnotationElement = ({
     ann,
     isActive,
     isHoverable,
+    forceEditing,
+    showDomHandles,
     zoomScale,
     viewportWidth,
     removeAnnotation,
     updateAnnotation,
     setActiveTextAnnotationId,
+    onEditEnd,
 }: {
     ann: Annotation;
     isActive: boolean;
     isHoverable: boolean;
+    forceEditing?: boolean;
+    /** When false, selection chrome comes from the canvas overlay (select tool). */
+    showDomHandles?: boolean;
     zoomScale: number;
     viewportWidth: number;
     removeAnnotation: (id: string) => void;
     updateAnnotation: (id: string, partial: Partial<Annotation>, saveHistory?: boolean) => void;
     setActiveTextAnnotationId: (id: string | null) => void;
+    onEditEnd?: () => void;
 }) => {
     const rootRef = useRef<HTMLDivElement>(null);
     const textRef = useRef(ann.text || '');
@@ -276,17 +334,18 @@ const TextAnnotationElement = ({
     const commitText = useCallback(() => {
         const val = textRef.current;
         setIsEditing(false);
+        onEditEnd?.();
         if (!val.trim() && !ann.text) removeAnnotation(ann.id);
         else if (val !== ann.text) updateAnnotation(ann.id, { text: val }, true);
-    }, [ann.id, ann.text, removeAnnotation, updateAnnotation]);
+    }, [ann.id, ann.text, onEditEnd, removeAnnotation, updateAnnotation]);
 
     useEffect(() => {
         if (!isActive) {
             setIsEditing(false);
             return;
         }
-        if (!ann.text) setIsEditing(true);
-    }, [ann.text, isActive]);
+        if (forceEditing || !ann.text) setIsEditing(true);
+    }, [ann.text, forceEditing, isActive]);
 
     useEffect(() => {
         textRef.current = ann.text || '';
@@ -461,15 +520,19 @@ const TextAnnotationElement = ({
         };
     };
 
+    const interactive = isHoverable || isEditing;
+
     return (
         <div
             ref={rootRef}
             className={clsx(
                 'absolute flex flex-col items-start group',
-                isHoverable
+                interactive
                     ? isDragging
                         ? 'pointer-events-auto cursor-grabbing'
-                        : 'pointer-events-auto cursor-grab'
+                        : isEditing
+                          ? 'pointer-events-auto cursor-text'
+                          : 'pointer-events-auto cursor-grab'
                     : 'pointer-events-none'
             )}
             style={{ left: (ann.x || 0) * zoomScale, top: (ann.y || 0) * zoomScale }}
@@ -481,6 +544,7 @@ const TextAnnotationElement = ({
                     suppressContentEditableWarning
                     onDoubleClick={(e) => {
                         e.stopPropagation();
+                        setActiveTextAnnotationId(ann.id);
                         setIsEditing(true);
                     }}
                     onBlur={commitText}
@@ -492,11 +556,12 @@ const TextAnnotationElement = ({
                     }}
                     className={clsx(
                         'outline-none bg-transparent break-words whitespace-pre-wrap rounded',
-                        isActive
-                            ? isEditing
-                                ? 'border-2 border-blue-500 bg-white/85 shadow-md min-w-[100px] cursor-text'
-                                : 'border-2 border-blue-400 bg-white/40 shadow-sm min-w-[50px] cursor-grab select-none'
-                            : 'border-2 border-transparent hover:border-slate-300 select-none',
+                        isEditing
+                            ? 'border-2 border-blue-500 bg-white/85 shadow-md min-w-[100px] cursor-text'
+                            : isActive && showDomHandles
+                              ? 'border-2 border-blue-400 bg-white/40 shadow-sm min-w-[50px] cursor-grab select-none'
+                              : 'border-2 border-transparent select-none',
+                        !isEditing && !showDomHandles && isActive && 'bg-transparent',
                         ann.type === 'comment' ? 'bg-yellow-100/95 text-sm shadow-sm' : ''
                     )}
                     style={{
@@ -529,7 +594,7 @@ const TextAnnotationElement = ({
                     }}
                     dangerouslySetInnerHTML={{ __html: escapeHtml(ann.text || '') }}
                 />
-                {isActive && (
+                {isActive && showDomHandles && (
                     <>
                         <div
                             className="absolute -top-1.5 -left-1.5 w-2.5 h-2.5 bg-blue-500 rounded-full ring-2 ring-white cursor-nwse-resize"
@@ -636,6 +701,12 @@ const PdfPage = ({
         endX: number;
         endY: number;
     } | null>(null);
+    /** Double-click text/comment under Select enters edit mode via this id. */
+    const [forceEditId, setForceEditId] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (activeTool !== 'select') setForceEditId(null);
+    }, [activeTool]);
 
     // Drag-to-move (select tool, shape/draw/sig/highlight annotations)
     const [draggingIds, setDraggingIds] = useState<string[]>([]);
@@ -1000,7 +1071,10 @@ const PdfPage = ({
                 b.w * zoomScale + 8,
                 b.h * zoomScale + 8
             );
-            if (['shape', 'signature'].includes(ann.type)) {
+            if (
+                RESIZABLE_TYPES.has(ann.type) &&
+                !(ann.type === 'shape' && (ann.shapeType === 'line' || ann.shapeType === 'arrow'))
+            ) {
                 ctx.setLineDash([]);
                 ctx.fillStyle = '#3b82f6';
                 ctx.strokeStyle = '#ffffff';
@@ -1189,7 +1263,7 @@ const PdfPage = ({
 
             const hit = [...pageAnnotations]
                 .reverse()
-                .find((a) => hitTestAnnotation(a, pos.x, pos.y, 6));
+                .find((a) => hitTestAnnotation(a, pos.x, pos.y, 6, 'select'));
             if (hit) {
                 const isInSel = selectedAnnotationIds.includes(hit.id);
                 const ids = e.shiftKey
@@ -1200,6 +1274,12 @@ const PdfPage = ({
                         ? selectedAnnotationIds
                         : [hit.id];
                 setSelectedAnnotationIds(ids);
+                setForceEditId(null);
+                if (hit.type === 'text' || hit.type === 'comment') {
+                    setActiveTextAnnotationId(hit.id);
+                } else {
+                    setActiveTextAnnotationId(null);
+                }
 
                 // Set up drag for those annotations
                 const originals: Record<string, Annotation> = {};
@@ -1214,6 +1294,8 @@ const PdfPage = ({
             }
             // Empty space: marquee
             setSelectedAnnotationIds([]);
+            setActiveTextAnnotationId(null);
+            setForceEditId(null);
             setSelectionBox({ startX: pos.x, startY: pos.y, endX: pos.x, endY: pos.y });
             return;
         }
@@ -1491,7 +1573,16 @@ const PdfPage = ({
                     ids.push(ann.id);
                 }
             });
-            if (ids.length > 0) setSelectedAnnotationIds(ids);
+            if (ids.length > 0) {
+                setSelectedAnnotationIds(ids);
+                const sole = ids.length === 1 ? pageAnnotations.find((a) => a.id === ids[0]) : null;
+                if (sole && (sole.type === 'text' || sole.type === 'comment')) {
+                    setActiveTextAnnotationId(sole.id);
+                } else {
+                    setActiveTextAnnotationId(null);
+                }
+            }
+            setForceEditId(null);
             setSelectionBox(null);
             return;
         }
@@ -1530,6 +1621,23 @@ const PdfPage = ({
         // are kept alive by document-level listeners registered below.
     };
 
+    const handleDoubleClick = (e: ReactMouseEvent) => {
+        if (activeTool !== 'select') return;
+        const pos = getMousePos(e);
+        const hit = [...pageAnnotations]
+            .reverse()
+            .find(
+                (a) =>
+                    (a.type === 'text' || a.type === 'comment') &&
+                    hitTestAnnotation(a, pos.x, pos.y, 6, 'select')
+            );
+        if (!hit) return;
+        e.preventDefault();
+        setSelectedAnnotationIds([hit.id]);
+        setActiveTextAnnotationId(hit.id);
+        setForceEditId(hit.id);
+    };
+
     // Always invoke the latest closure for document-level handlers so they
     // observe the most recent state (e.g. selectionBox, pendingEraseIds).
     const handleMouseMoveRef = useRef(handleMouseMove);
@@ -1555,6 +1663,8 @@ const PdfPage = ({
                 return 'cursor-copy';
             case 'highlight':
                 return 'cursor-text';
+            case 'select':
+                return 'cursor-default';
             default:
                 return 'cursor-default';
         }
@@ -1609,6 +1719,7 @@ const PdfPage = ({
                 onMouseDown={handleMouseDown}
                 onMouseMove={handleMouseMove}
                 onMouseLeave={handleMouseLeave}
+                onDoubleClick={handleDoubleClick}
             />
 
             {/* DOM-rendered signatures (so PNG transparency works) */}
@@ -1616,7 +1727,6 @@ const PdfPage = ({
                 {pageAnnotations
                     .filter((a) => a.type === 'signature' && a.imageDataUrl)
                     .map((ann) => {
-                        const isSelected = selectedAnnotationIds.includes(ann.id);
                         const isErasing = pendingEraseIds.has(ann.id);
                         return (
                             <img
@@ -1625,8 +1735,7 @@ const PdfPage = ({
                                 alt="signature"
                                 className={clsx(
                                     'absolute select-none transition-opacity',
-                                    isErasing && 'opacity-25',
-                                    isSelected && 'ring-2 ring-blue-400 ring-offset-1'
+                                    isErasing && 'opacity-25'
                                 )}
                                 draggable={false}
                                 style={{
@@ -1644,23 +1753,35 @@ const PdfPage = ({
             <div className="absolute inset-0 z-20 pointer-events-none">
                 {pageAnnotations
                     .filter((a) => a.type === 'text' || a.type === 'comment')
-                    .map((ann) => (
-                        <TextAnnotationElement
-                            key={ann.id}
-                            ann={ann}
-                            isActive={activeTextAnnotationId === ann.id}
-                            isHoverable={
-                                activeTool === 'select' ||
-                                activeTool === 'type' ||
-                                activeTool === 'comment'
-                            }
-                            zoomScale={zoomScale}
-                            viewportWidth={viewport?.width || 800}
-                            removeAnnotation={removeAnnotation}
-                            updateAnnotation={updateAnnotation}
-                            setActiveTextAnnotationId={setActiveTextAnnotationId}
-                        />
-                    ))}
+                    .map((ann) => {
+                        const selected = selectedAnnotationIds.includes(ann.id);
+                        const active =
+                            activeTextAnnotationId === ann.id ||
+                            (activeTool === 'select' && selected);
+                        // Select tool uses the overlay for hit/drag/resize; type/comment keep DOM interaction.
+                        const hoverable =
+                            activeTool === 'type' ||
+                            activeTool === 'comment' ||
+                            (activeTool === 'select' && forceEditId === ann.id);
+                        return (
+                            <TextAnnotationElement
+                                key={ann.id}
+                                ann={ann}
+                                isActive={active}
+                                isHoverable={hoverable}
+                                forceEditing={forceEditId === ann.id}
+                                showDomHandles={activeTool !== 'select'}
+                                zoomScale={zoomScale}
+                                viewportWidth={viewport?.width || 800}
+                                removeAnnotation={removeAnnotation}
+                                updateAnnotation={updateAnnotation}
+                                setActiveTextAnnotationId={setActiveTextAnnotationId}
+                                onEditEnd={() =>
+                                    setForceEditId((id) => (id === ann.id ? null : id))
+                                }
+                            />
+                        );
+                    })}
             </div>
         </div>
     );
