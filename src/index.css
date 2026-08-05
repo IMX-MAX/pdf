@@ -76,8 +76,7 @@ body:has(.auth-form-in) {
   user-select: text !important;
   cursor: text !important;
 }
-.text-layer-active span,
-.text-layer-active br {
+.text-layer-active :is(span, br) {
   pointer-events: auto !important;
   -webkit-user-select: text !important;
   user-select: text !important;

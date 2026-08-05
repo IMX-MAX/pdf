@@ -814,11 +814,15 @@ const PdfPage = ({
 
     // Render base PDF + text layer
     useEffect(() => {
+        let cancelled = false;
         let renderTask: any;
+        let textLayerCleanup: (() => void) | undefined;
+
         const render = async () => {
             if (!pdfCanvasRef.current || !textLayerRef.current || !overlayCanvasRef.current) return;
 
             const page = await pdfDoc.getPage(pageNumber);
+            if (cancelled) return;
             // Add the user's rotation on top of the page's intrinsic /Rotate so
             // pages that are stored rotated render upright by default.
             const totalRotation = (((page.rotate + rotation) % 360) + 360) % 360;
@@ -828,7 +832,7 @@ const PdfPage = ({
             const canvas = pdfCanvasRef.current;
             const overlay = overlayCanvasRef.current;
             const ctx = canvas.getContext('2d');
-            if (!ctx) return;
+            if (!ctx || !canvas || !overlay || !textLayerRef.current) return;
 
             const dpr = window.devicePixelRatio || 1;
             canvas.height = Math.floor(vp.height * dpr);
@@ -844,7 +848,7 @@ const PdfPage = ({
             const octx = overlay.getContext('2d');
             if (octx) octx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-            textLayerRef.current.innerHTML ='';
+            textLayerRef.current.innerHTML = '';
             textLayerRef.current.style.width = `${vp.width}px`;
             textLayerRef.current.style.height = `${vp.height}px`;
 
@@ -853,23 +857,48 @@ const PdfPage = ({
                 await renderTask.promise;
             } catch (err: any) {
                 // Re-renders (zoom/rotation) cancel in-flight render tasks.
-                if (err?.name ==='RenderingCancelledException') return;
+                if (err?.name === 'RenderingCancelledException') return;
                 throw err;
             }
+            if (cancelled || !textLayerRef.current) return;
 
             try {
                 const textContent = await page.getTextContent();
-                textLayerRef.current.innerHTML ='';
-                const viewerMod: any = await import('pdfjs-dist/web/pdf_viewer.mjs');
-                const TextLayerCtor = viewerMod.TextLayer;
-                if (TextLayerCtor) {
-                    const textLayer = new TextLayerCtor({
-                        textContentSource: textContent,
-                        container: textLayerRef.current,
-                        viewport: vp,
-                    });
-                    await textLayer.render();
-                }
+                if (cancelled || !textLayerRef.current) return;
+                const container = textLayerRef.current;
+                container.innerHTML = '';
+                // TextLayer lives on pdfjs-dist (build), not pdf_viewer.mjs — the
+                // viewer only exports TextLayerBuilder. Importing TextLayer from
+                // the viewer left this container empty, so caret/highlight select
+                // had nothing to hit.
+                const textLayer = new pdfjsLib.TextLayer({
+                    textContentSource: textContent,
+                    container,
+                    viewport: vp,
+                });
+                await textLayer.render();
+                if (cancelled) return;
+
+                // Mirror TextLayerBuilder: endOfContent covers gaps between
+                // absolutely positioned spans while dragging a selection.
+                const endOfContent = document.createElement('div');
+                endOfContent.className = 'endOfContent';
+                container.append(endOfContent);
+
+                const onPointerDown = () => container.classList.add('selecting');
+                const onPointerUp = () => {
+                    if (!window.getSelection()?.toString()) {
+                        container.classList.remove('selecting');
+                    }
+                };
+                container.addEventListener('pointerdown', onPointerDown);
+                document.addEventListener('pointerup', onPointerUp);
+                textLayerCleanup = () => {
+                    container.removeEventListener('pointerdown', onPointerDown);
+                    document.removeEventListener('pointerup', onPointerUp);
+                    container.classList.remove('selecting');
+                };
+
                 setTextLayerVersion((v) => v + 1);
             } catch (err) {
                 console.warn('Text layer error:', err);
@@ -878,7 +907,9 @@ const PdfPage = ({
 
         render();
         return () => {
+            cancelled = true;
             if (renderTask) renderTask.cancel();
+            textLayerCleanup?.();
         };
     }, [pdfDoc, pageNumber, zoomScale, rotation]);
 
