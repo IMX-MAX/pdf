@@ -707,10 +707,72 @@ const PdfPage = ({
     } | null>(null);
     /** Double-click text/comment under Select enters edit mode via this id. */
     const [forceEditId, setForceEditId] = useState<string | null>(null);
+    /** Visible highlight rects while selecting text with the caret tool (transparent glyphs hide ::selection). */
+    const [caretSelRects, setCaretSelRects] = useState<
+        { left: number; top: number; width: number; height: number }[]
+    >([]);
 
     useEffect(() => {
-        if (activeTool !=='select') setForceEditId(null);
+        if (activeTool !== 'select') setForceEditId(null);
     }, [activeTool]);
+
+    useEffect(() => {
+        if (activeTool !== 'caret') {
+            setCaretSelRects([]);
+            return;
+        }
+
+        const updateCaretSelection = () => {
+            const selection = window.getSelection();
+            const layer = textLayerRef.current;
+            if (!selection || selection.isCollapsed || selection.rangeCount === 0 || !layer) {
+                setCaretSelRects([]);
+                return;
+            }
+
+            let intersects = false;
+            for (let i = 0; i < selection.rangeCount; i++) {
+                const r = selection.getRangeAt(i);
+                if (
+                    layer.contains(r.commonAncestorContainer) ||
+                    r.commonAncestorContainer === layer ||
+                    r.intersectsNode(layer)
+                ) {
+                    intersects = true;
+                    break;
+                }
+            }
+            if (!intersects) {
+                setCaretSelRects([]);
+                return;
+            }
+
+            const range = selection.getRangeAt(0);
+            const layerRect = layer.getBoundingClientRect();
+            const next: { left: number; top: number; width: number; height: number }[] = [];
+            const rects = range.getClientRects();
+            for (let i = 0; i < rects.length; i++) {
+                const r = rects[i];
+                const left = Math.max(r.left, layerRect.left) - layerRect.left;
+                const top = Math.max(r.top, layerRect.top) - layerRect.top;
+                const right = Math.min(r.right, layerRect.right) - layerRect.left;
+                const bottom = Math.min(r.bottom, layerRect.bottom) - layerRect.top;
+                const width = right - left;
+                const height = bottom - top;
+                if (width > 0.5 && height > 0.5) next.push({ left, top, width, height });
+            }
+            setCaretSelRects(next);
+        };
+
+        document.addEventListener('selectionchange', updateCaretSelection);
+        document.addEventListener('mouseup', updateCaretSelection);
+        window.addEventListener('resize', updateCaretSelection);
+        return () => {
+            document.removeEventListener('selectionchange', updateCaretSelection);
+            document.removeEventListener('mouseup', updateCaretSelection);
+            window.removeEventListener('resize', updateCaretSelection);
+        };
+    }, [activeTool, textLayerVersion, zoomScale]);
 
     // Drag-to-move (select tool, shape/draw/sig/highlight annotations)
     const [draggingIds, setDraggingIds] = useState<string[]>([]);
@@ -1730,6 +1792,25 @@ const PdfPage = ({
                         activeTool === 'highlight' || activeTool === 'caret' ? 'text' : undefined,
                 }}
             />
+
+            {/* Caret tool: paint selection (transparent PDF glyphs hide native ::selection) */}
+            {activeTool === 'caret' && caretSelRects.length > 0 && (
+                <div className="absolute inset-0 z-[41] pointer-events-none" aria-hidden>
+                    {caretSelRects.map((r, i) => (
+                        <div
+                            key={i}
+                            className="absolute rounded-[1px]"
+                            style={{
+                                left: r.left,
+                                top: r.top,
+                                width: r.width,
+                                height: r.height,
+                                background: 'rgba(59, 130, 246, 0.4)',
+                            }}
+                        />
+                    ))}
+                </div>
+            )}
 
             {/* Annotations + interaction overlay — under text layer when selecting text */}
             <canvas

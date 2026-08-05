@@ -86,7 +86,14 @@ body:has(.auth-form-in) {
 
 .text-layer-active ::selection,
 .text-layer-active span::selection {
-  background: rgba(59, 130, 246, 0.35);
+  background: rgba(59, 130, 246, 0.4) !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+.text-layer-active ::-moz-selection,
+.text-layer-active span::-moz-selection {
+  background: rgba(59, 130, 246, 0.4) !important;
+  color: transparent !important;
 }
 
 /* Search match highlighting on text-layer spans */
