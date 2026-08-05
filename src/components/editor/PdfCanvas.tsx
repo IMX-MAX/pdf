@@ -805,6 +805,16 @@ const PdfPage = ({
                 if (cancelled || !textLayerRef.current) return;
                 const container = textLayerRef.current;
                 container.innerHTML = '';
+                // PDF.js normally inherits these variables from `.pdfViewer .page`.
+                // This editor renders pages directly, so provide the effective
+                // viewport scale here or text spans fall back to incorrect font
+                // metrics and native selection boxes drift away from the glyphs.
+                container.style.setProperty(
+                    '--total-scale-factor',
+                    String(vp.scale * vp.userUnit)
+                );
+                container.style.setProperty('--scale-round-x', '1px');
+                container.style.setProperty('--scale-round-y', '1px');
                 // TextLayer lives on pdfjs-dist (build), not pdf_viewer.mjs — the
                 // viewer only exports TextLayerBuilder. Importing TextLayer from
                 // the viewer left this container empty, so caret/highlight select
