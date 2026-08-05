@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import * as pdfjsLib from 'pdfjs-dist';
-import { useEditorStore, SearchHit, Annotation } from '@/store/editorStore';
+import React, { useEffect, useMemo, useRef, useState } from'react';
+import * as pdfjsLib from'pdfjs-dist';
+import { useEditorStore, SearchHit, Annotation } from'@/store/editorStore';
 import {
     Files,
     List,
@@ -17,8 +17,8 @@ import {
     Highlighter,
     Pen,
     Square,
-} from 'lucide-react';
-import clsx from 'clsx';
+} from'lucide-react';
+import clsx from'clsx';
 
 interface LeftSidebarProps {
     pdfDoc: pdfjsLib.PDFDocumentProxy | null;
@@ -52,15 +52,15 @@ export default function LeftSidebar({ pdfDoc, onJumpToPage }: LeftSidebarProps) 
         <button
             onClick={() => setLeftSidebarTab(id)}
             className={clsx(
-                'flex flex-col items-center justify-center gap-0.5 flex-1 py-2 text-[10px] font-medium transition-colors',
+'flex flex-col items-center justify-center gap-0.5 flex-1 py-2 text-[10px] font-medium transition-colors',
                 leftSidebarTab === id
-                    ? 'text-slate-900 bg-slate-100'
-                    : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                    ?'text-slate-900 bg-slate-100'
+                    :'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
             )}
             title={label}
         >
             <Icon size={16} />
-            <span className="font-['Satoshi']">{label}</span>
+            <span>{label}</span>
         </button>
     );
 
@@ -83,7 +83,7 @@ export default function LeftSidebar({ pdfDoc, onJumpToPage }: LeftSidebarProps) 
 
             {/* Content */}
             <div className="flex-1 overflow-hidden flex flex-col">
-                {leftSidebarTab === 'pages' && (
+                {leftSidebarTab ==='pages' && (
                     <PagesPanel
                         pdfDoc={pdfDoc}
                         currentPage={currentPage}
@@ -91,13 +91,13 @@ export default function LeftSidebar({ pdfDoc, onJumpToPage }: LeftSidebarProps) 
                         onJumpToPage={onJumpToPage}
                     />
                 )}
-                {leftSidebarTab === 'outline' && (
+                {leftSidebarTab ==='outline' && (
                     <OutlinePanel pdfDoc={pdfDoc} onJumpToPage={onJumpToPage} />
                 )}
-                {leftSidebarTab === 'search' && (
+                {leftSidebarTab ==='search' && (
                     <SearchPanel pdfDoc={pdfDoc} onJumpToPage={onJumpToPage} />
                 )}
-                {leftSidebarTab === 'comments' && <CommentsPanel onJumpToPage={onJumpToPage} />}
+                {leftSidebarTab ==='comments' && <CommentsPanel onJumpToPage={onJumpToPage} />}
             </div>
         </aside>
     );
@@ -157,7 +157,7 @@ function PageThumbnail({
 
     useEffect(() => {
         if (!pdfDoc) return;
-        const cacheKey = `${(pdfDoc as any).fingerprints?.[0] || 'doc'}-${pageNumber}-${rotation}`;
+        const cacheKey = `${(pdfDoc as any).fingerprints?.[0] ||'doc'}-${pageNumber}-${rotation}`;
         if (thumbCache.has(cacheKey)) {
             setDataUrl(thumbCache.get(cacheKey)!);
             return;
@@ -192,7 +192,7 @@ function PageThumbnail({
 
     useEffect(() => {
         if (isCurrent && containerRef.current) {
-            containerRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            containerRef.current.scrollIntoView({ block:'nearest', behavior:'smooth' });
         }
     }, [isCurrent]);
 
@@ -201,16 +201,16 @@ function PageThumbnail({
             ref={containerRef}
             onClick={onClick}
             className={clsx(
-                'group flex flex-col items-center gap-1.5 outline-none transition-all',
-                isCurrent && 'scale-[1.02]'
+'group flex flex-col items-center gap-1.5 outline-none transition-all',
+                isCurrent &&'scale-[1.02]'
             )}
         >
             <div
                 className={clsx(
-                    'w-full aspect-[3/4] rounded-md overflow-hidden flex items-center justify-center transition-all',
+'w-full aspect-[3/4] rounded-md overflow-hidden flex items-center justify-center transition-all',
                     isCurrent
-                        ? 'ring-2 ring-slate-900 shadow-md shadow-slate-900/10'
-                        : 'ring-1 ring-slate-200 group-hover:ring-slate-300 shadow-sm'
+                        ?'ring-2 ring-slate-900 shadow-md shadow-slate-900/10'
+                        :'ring-1 ring-slate-200 group-hover:ring-slate-300 shadow-sm'
                 )}
             >
                 {dataUrl ? (
@@ -221,8 +221,8 @@ function PageThumbnail({
             </div>
             <span
                 className={clsx(
-                    'text-[10px] font-medium tabular-nums',
-                    isCurrent ? 'text-slate-900' : 'text-slate-500'
+'text-[10px] font-medium tabular-nums',
+                    isCurrent ?'text-slate-900' :'text-slate-500'
                 )}
             >
                 {pageNumber}
@@ -267,7 +267,7 @@ function OutlinePanel({
         if (!pdfDoc || !node.dest) return;
         try {
             const dest =
-                typeof node.dest === 'string' ? await pdfDoc.getDestination(node.dest) : node.dest;
+                typeof node.dest ==='string' ? await pdfDoc.getDestination(node.dest) : node.dest;
             if (dest && dest[0]) {
                 const ref = dest[0];
                 const idx = await pdfDoc.getPageIndex(ref);
@@ -378,8 +378,8 @@ function SearchPanel({
             return;
         }
         setSearching(true);
-        const flags = searchCaseSensitive ? 'g' : 'gi';
-        const escaped = searchQuery.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const flags = searchCaseSensitive ?'g' :'gi';
+        const escaped = searchQuery.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
         const pattern = searchWholeWord ? `\\b${escaped}\\b` : escaped;
         const re = new RegExp(pattern, flags);
 
@@ -389,7 +389,7 @@ function SearchPanel({
                 const page = await pdfDoc.getPage(p);
                 const content = await page.getTextContent();
                 // Match PdfCanvas concat (no spaces) so on-page highlights align with hit count
-                const fullText = content.items.map((it: any) => it.str || '').join('');
+                const fullText = content.items.map((it: any) => it.str ||'').join('');
                 let m: RegExpExecArray | null;
                 while ((m = re.exec(fullText)) !== null) {
                     const start = Math.max(0, m.index - 30);
@@ -423,7 +423,7 @@ function SearchPanel({
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         onKeyDown={(e) => {
-                            if (e.key === 'Enter') runSearch();
+                            if (e.key ==='Enter') runSearch();
                         }}
                         placeholder="Find in document"
                         className="w-full pl-8 pr-7 py-1.5 text-xs border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-200 focus:border-slate-900"
@@ -466,12 +466,12 @@ function SearchPanel({
                         disabled={searching}
                         className="px-2.5 py-1 text-[11px] font-medium bg-slate-900 hover:bg-slate-800 text-white rounded-md disabled:opacity-50"
                     >
-                        {searching ? 'Searching…' : 'Search'}
+                        {searching ?'Searching…' :'Search'}
                     </button>
                     <div className="flex items-center gap-1">
                         <span className="text-[10px] text-slate-500 tabular-nums">
                             {searchHits.length === 0
-                                ? '0 results'
+                                ?'0 results'
                                 : `${currentSearchIndex + 1} / ${searchHits.length}`}
                         </span>
                         <button
@@ -501,8 +501,8 @@ function SearchPanel({
                             onJumpToPage(hit.pageIndex);
                         }}
                         className={clsx(
-                            'w-full text-left px-3 py-2 border-b border-slate-100 hover:bg-slate-50 transition-colors',
-                            i === currentSearchIndex && 'bg-slate-100'
+'w-full text-left px-3 py-2 border-b border-slate-100 hover:bg-slate-50 transition-colors',
+                            i === currentSearchIndex &&'bg-slate-100'
                         )}
                     >
                         <div className="flex items-center justify-between mb-0.5">
@@ -549,9 +549,11 @@ function CommentsPanel({ onJumpToPage }: { onJumpToPage: (page: number) => void 
     const list = useMemo(() => {
         return [...annotations]
             .filter((a) =>
-                ['text', 'comment', 'highlight', 'text-highlight', 'draw', 'shape'].includes(a.type)
+                ['text','comment','highlight','text-highlight','caret','draw','shape'].includes(
+                    a.type
+                )
             )
-            .sort((a, b) => (a.pageIndex - b.pageIndex) || (a.createdAt || '').localeCompare(b.createdAt || ''));
+            .sort((a, b) => (a.pageIndex - b.pageIndex) || (a.createdAt ||'').localeCompare(b.createdAt ||''));
     }, [annotations]);
 
     if (list.length === 0) {
@@ -564,16 +566,18 @@ function CommentsPanel({ onJumpToPage }: { onJumpToPage: (page: number) => void 
 
     const iconFor = (a: Annotation) => {
         switch (a.type) {
-            case 'text':
+            case'text':
                 return <TypeIcon size={12} />;
-            case 'comment':
+            case'comment':
                 return <MessageSquare size={12} />;
-            case 'highlight':
-            case 'text-highlight':
+            case'highlight':
+            case'text-highlight':
                 return <Highlighter size={12} />;
-            case 'draw':
+            case'caret':
+                return <TypeIcon size={12} />;
+            case'draw':
                 return <Pen size={12} />;
-            case 'shape':
+            case'shape':
                 return <Square size={12} />;
             default:
                 return null;
@@ -582,18 +586,20 @@ function CommentsPanel({ onJumpToPage }: { onJumpToPage: (page: number) => void 
 
     const labelFor = (a: Annotation) => {
         switch (a.type) {
-            case 'text':
-                return a.text || 'Text';
-            case 'comment':
-                return a.text || 'Comment';
-            case 'highlight':
-                return 'Highlight';
-            case 'text-highlight':
-                return 'Text highlight';
-            case 'draw':
-                return 'Drawing';
-            case 'shape':
-                return `${a.shapeType || 'Shape'}`;
+            case'text':
+                return a.text ||'Text';
+            case'comment':
+                return a.text ||'Comment';
+            case'highlight':
+                return'Highlight';
+            case'text-highlight':
+                return'Text highlight';
+            case'caret':
+                return'Caret';
+            case'draw':
+                return'Drawing';
+            case'shape':
+                return `${a.shapeType ||'Shape'}`;
             default:
                 return a.type;
         }
@@ -607,14 +613,14 @@ function CommentsPanel({ onJumpToPage }: { onJumpToPage: (page: number) => void 
                     className="group px-3 py-2.5 border-b border-slate-100 hover:bg-slate-50 cursor-pointer flex gap-2.5"
                     onClick={() => {
                         onJumpToPage(a.pageIndex);
-                        if (a.type === 'text' || a.type === 'comment') setActiveTextAnnotationId(a.id);
+                        if (a.type ==='text' || a.type ==='comment') setActiveTextAnnotationId(a.id);
                     }}
                 >
                     <div
                         className="w-6 h-6 rounded flex items-center justify-center shrink-0"
                         style={{
-                            background: (a.color || '#64748b') + '22',
-                            color: a.color || '#64748b',
+                            background: (a.color ||'#64748b') +'22',
+                            color: a.color ||'#64748b',
                         }}
                     >
                         {iconFor(a)}

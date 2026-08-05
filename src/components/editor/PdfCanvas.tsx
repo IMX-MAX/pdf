@@ -7,15 +7,15 @@ import {
     MouseEvent as ReactMouseEvent,
     useCallback,
     useMemo,
-} from 'react';
-import * as pdfjsLib from 'pdfjs-dist';
-import 'pdfjs-dist/web/pdf_viewer.css';
-import { useEditorStore, Annotation, MarkupStyle, ToolType } from '@/store/editorStore';
-import { Loader2 } from 'lucide-react';
-import clsx from 'clsx';
+} from'react';
+import * as pdfjsLib from'pdfjs-dist';
+import'pdfjs-dist/web/pdf_viewer.css';
+import { useEditorStore, Annotation, MarkupStyle, ToolType } from'@/store/editorStore';
+import { Loader2 } from'lucide-react';
+import clsx from'clsx';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-    'pdfjs-dist/build/pdf.worker.mjs',
+'pdfjs-dist/build/pdf.worker.mjs',
     import.meta.url
 ).toString();
 
@@ -83,16 +83,20 @@ const annotationBounds = (a: Annotation) => {
         return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
     }
     if (a.x !== undefined && a.y !== undefined) {
+        if (a.type ==='caret') {
+            const h = a.height || 14;
+            return { x: a.x - 6, y: a.y, w: 12, h: h + 10 };
+        }
         return { x: a.x, y: a.y, w: 100, h: 20 };
     }
     return null;
 };
 
-type ResizeHandle = 'nw' | 'ne' | 'sw' | 'se';
+type ResizeHandle ='nw' |'ne' |'sw' |'se';
 
 const RESIZE_HANDLE_SIZE = 8;
 
-const RESIZABLE_TYPES = new Set(['shape', 'signature', 'text', 'comment']);
+const RESIZABLE_TYPES = new Set(['shape','signature','text','comment']);
 
 const getResizeHandleAt = (
     a: Annotation,
@@ -102,15 +106,15 @@ const getResizeHandleAt = (
 ): ResizeHandle | null => {
     // Lines/arrows keep endpoint feel via shape bounds corners; freehand/markup are not resized.
     if (!RESIZABLE_TYPES.has(a.type)) return null;
-    if (a.type === 'shape' && (a.shapeType === 'line' || a.shapeType === 'arrow')) return null;
+    if (a.type ==='shape' && (a.shapeType ==='line' || a.shapeType ==='arrow')) return null;
     const b = annotationBounds(a);
     if (!b) return null;
     const hitRadius = RESIZE_HANDLE_SIZE / zoomScale;
     const handles: { handle: ResizeHandle; x: number; y: number }[] = [
-        { handle: 'nw', x: b.x, y: b.y },
-        { handle: 'ne', x: b.x + b.w, y: b.y },
-        { handle: 'sw', x: b.x, y: b.y + b.h },
-        { handle: 'se', x: b.x + b.w, y: b.y + b.h },
+        { handle:'nw', x: b.x, y: b.y },
+        { handle:'ne', x: b.x + b.w, y: b.y },
+        { handle:'sw', x: b.x, y: b.y + b.h },
+        { handle:'se', x: b.x + b.w, y: b.y + b.h },
     ];
     const hit = handles.find((h) => Math.abs(px - h.x) <= hitRadius && Math.abs(py - h.y) <= hitRadius);
     return hit?.handle || null;
@@ -133,10 +137,10 @@ const hitTestAnnotation = (
     px: number,
     py: number,
     tolerance = 6,
-    mode: 'precise' | 'select' = 'precise'
+    mode:'precise' |'select' ='precise'
 ): boolean => {
-    if (mode === 'select') {
-        if (a.type === 'shape' && (a.shapeType === 'line' || a.shapeType === 'arrow')) {
+    if (mode ==='select') {
+        if (a.type ==='shape' && (a.shapeType ==='line' || a.shapeType ==='arrow')) {
             return (
                 pointToSegmentDist(
                     px,
@@ -148,7 +152,7 @@ const hitTestAnnotation = (
                 ) < Math.max(tolerance, (a.thickness || 2) / 2 + 4)
             );
         }
-        if (a.type === 'draw' || a.type === 'highlight') {
+        if (a.type ==='draw' || a.type ==='highlight') {
             if (!a.points || a.points.length === 0) return false;
             // Prefer stroke hit, fall back to padded bounds for easier selection.
             if (a.points.length === 1) {
@@ -176,7 +180,7 @@ const hitTestAnnotation = (
         return !!b && pointInBounds(b, px, py, 2);
     }
 
-    if (a.type === 'draw' || a.type === 'highlight') {
+    if (a.type ==='draw' || a.type ==='highlight') {
         if (!a.points || a.points.length === 0) return false;
         if (a.points.length === 1) return dist(px, py, a.points[0].x, a.points[0].y) < tolerance;
         const t = Math.max(tolerance, (a.thickness || 2) / 2 + 2);
@@ -193,16 +197,16 @@ const hitTestAnnotation = (
         }
         return false;
     }
-    if (a.type === 'text-highlight') {
+    if (a.type ==='text-highlight') {
         if (!a.rects) return false;
         return a.rects.some(
             (r) => px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h
         );
     }
-    if (a.type === 'shape') {
+    if (a.type ==='shape') {
         const b = annotationBounds(a);
         if (!b) return false;
-        if (a.shapeType === 'line' || a.shapeType === 'arrow') {
+        if (a.shapeType ==='line' || a.shapeType ==='arrow') {
             return (
                 pointToSegmentDist(
                     px,
@@ -214,16 +218,16 @@ const hitTestAnnotation = (
                 ) < Math.max(tolerance, (a.thickness || 2) / 2 + 4)
             );
         }
-        if (a.shapeType === 'circle') {
+        if (a.shapeType ==='circle') {
             const cx = b.x + b.w / 2;
             const cy = b.y + b.h / 2;
             const rx = b.w / 2 || 1;
             const ry = b.h / 2 || 1;
             const v = ((px - cx) * (px - cx)) / (rx * rx) + ((py - cy) * (py - cy)) / (ry * ry);
-            if (a.fillColor && a.fillColor !== 'transparent') return v <= 1.05;
+            if (a.fillColor && a.fillColor !=='transparent') return v <= 1.05;
             return Math.abs(v - 1) < 0.18;
         }
-        if (a.fillColor && a.fillColor !== 'transparent') {
+        if (a.fillColor && a.fillColor !=='transparent') {
             return pointInBounds(b, px, py);
         }
         const onLeft = Math.abs(px - b.x) < tolerance && py >= b.y - tolerance && py <= b.y + b.h + tolerance;
@@ -232,7 +236,7 @@ const hitTestAnnotation = (
         const onBot = Math.abs(py - (b.y + b.h)) < tolerance && px >= b.x - tolerance && px <= b.x + b.w + tolerance;
         return onLeft || onRight || onTop || onBot;
     }
-    if (a.type === 'signature' || a.type === 'text' || a.type === 'comment') {
+    if (a.type ==='signature' || a.type ==='text' || a.type ==='comment' || a.type ==='caret') {
         const b = annotationBounds(a);
         if (!b) return false;
         return pointInBounds(b, px, py);
@@ -243,7 +247,7 @@ const hitTestAnnotation = (
 // Annotation text is plain text (captured via innerText); escape it before
 // injecting into the contentEditable div so markup can't execute.
 const escapeHtml = (s: string) =>
-    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
 const moveAnnotationBy = (a: Annotation, dx: number, dy: number): Partial<Annotation> => {
     const partial: Partial<Annotation> = {};
@@ -280,7 +284,7 @@ const resizeAnnotationFromHandle = (
         nextHeight = height - dy;
     }
 
-    const minSize = a.type === 'signature' ? 20 : 8;
+    const minSize = a.type ==='signature' ? 20 : 8;
     if (Math.abs(nextWidth) < minSize) nextWidth = Math.sign(nextWidth || 1) * minSize;
     if (Math.abs(nextHeight) < minSize) nextHeight = Math.sign(nextHeight || 1) * minSize;
 
@@ -317,7 +321,7 @@ const TextAnnotationElement = ({
     onEditEnd?: () => void;
 }) => {
     const rootRef = useRef<HTMLDivElement>(null);
-    const textRef = useRef(ann.text || '');
+    const textRef = useRef(ann.text ||'');
     const [isEditing, setIsEditing] = useState(false);
 
     const [isDragging, setIsDragging] = useState(false);
@@ -348,7 +352,7 @@ const TextAnnotationElement = ({
     }, [ann.text, forceEditing, isActive]);
 
     useEffect(() => {
-        textRef.current = ann.text || '';
+        textRef.current = ann.text ||'';
     }, [ann.text]);
 
     useEffect(() => {
@@ -492,7 +496,7 @@ const TextAnnotationElement = ({
         if (
             !isEditing ||
             e.target === e.currentTarget ||
-            (e.target as HTMLElement).tagName !== 'DIV'
+            (e.target as HTMLElement).tagName !=='DIV'
         ) {
             setIsDragging(true);
             dragStartPos.current = {
@@ -526,14 +530,14 @@ const TextAnnotationElement = ({
         <div
             ref={rootRef}
             className={clsx(
-                'absolute flex flex-col items-start group',
+'absolute flex flex-col items-start group',
                 interactive
                     ? isDragging
-                        ? 'pointer-events-auto cursor-grabbing'
+                        ?'pointer-events-auto cursor-grabbing'
                         : isEditing
-                          ? 'pointer-events-auto cursor-text'
-                          : 'pointer-events-auto cursor-grab'
-                    : 'pointer-events-none'
+                          ?'pointer-events-auto cursor-text'
+                          :'pointer-events-auto cursor-grab'
+                    :'pointer-events-none'
             )}
             style={{ left: (ann.x || 0) * zoomScale, top: (ann.y || 0) * zoomScale }}
             onMouseDown={handleMouseDown}
@@ -555,26 +559,26 @@ const TextAnnotationElement = ({
                         textRef.current = e.currentTarget.innerText;
                     }}
                     className={clsx(
-                        'outline-none bg-transparent break-words whitespace-pre-wrap rounded',
+'outline-none bg-transparent break-words whitespace-pre-wrap rounded',
                         isEditing
-                            ? 'border-2 border-blue-500 bg-white/85 shadow-md min-w-[100px] cursor-text'
+                            ?'border-2 border-blue-500 bg-white/85 shadow-md min-w-[100px] cursor-text'
                             : isActive && showDomHandles
-                              ? 'border-2 border-blue-400 bg-white/40 shadow-sm min-w-[50px] cursor-grab select-none'
-                              : 'border-2 border-transparent select-none',
-                        !isEditing && !showDomHandles && isActive && 'bg-transparent',
-                        ann.type === 'comment' ? 'bg-yellow-100/95 text-sm shadow-sm' : ''
+                              ?'border-2 border-blue-400 bg-white/40 shadow-sm min-w-[50px] cursor-grab select-none'
+                              :'border-2 border-transparent select-none',
+                        !isEditing && !showDomHandles && isActive &&'bg-transparent',
+                        ann.type ==='comment' ?'bg-yellow-100/95 text-sm shadow-sm' :''
                     )}
                     style={{
                         fontSize: `${(ann.fontSize || 16) * zoomScale}px`,
                         color: ann.color,
-                        fontFamily: ann.fontFamily || 'sans-serif',
-                        fontWeight: ann.isBold ? 'bold' : 'normal',
-                        fontStyle: ann.isItalic ? 'italic' : 'normal',
-                        textDecoration: ann.isUnderline ? 'underline' : 'none',
+                        fontFamily: ann.fontFamily ||'sans-serif',
+                        fontWeight: ann.isBold ?'bold' :'normal',
+                        fontStyle: ann.isItalic ?'italic' :'normal',
+                        textDecoration: ann.isUnderline ?'underline' :'none',
                         lineHeight: 1.4,
                         width: `${(ann.width || 180) * zoomScale}px`,
                         minHeight: `${(ann.height || (ann.fontSize || 16) * 1.5) * zoomScale}px`,
-                        padding: '4px 8px',
+                        padding:'4px 8px',
                         maxWidth: `${Math.max(200, viewportWidth - (ann.x || 0) * zoomScale - 40)}px`,
                     }}
                     ref={(el) => {
@@ -592,7 +596,7 @@ const TextAnnotationElement = ({
                             }
                         }
                     }}
-                    dangerouslySetInnerHTML={{ __html: escapeHtml(ann.text || '') }}
+                    dangerouslySetInnerHTML={{ __html: escapeHtml(ann.text ||'') }}
                 />
                 {isActive && showDomHandles && (
                     <>
@@ -705,7 +709,7 @@ const PdfPage = ({
     const [forceEditId, setForceEditId] = useState<string | null>(null);
 
     useEffect(() => {
-        if (activeTool !== 'select') setForceEditId(null);
+        if (activeTool !=='select') setForceEditId(null);
     }, [activeTool]);
 
     // Drag-to-move (select tool, shape/draw/sig/highlight annotations)
@@ -727,10 +731,10 @@ const PdfPage = ({
     // Track shift key for shape constraints
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Shift') isShiftRef.current = true;
+            if (e.key ==='Shift') isShiftRef.current = true;
         };
         const onKeyUp = (e: KeyboardEvent) => {
-            if (e.key === 'Shift') isShiftRef.current = false;
+            if (e.key ==='Shift') isShiftRef.current = false;
         };
         window.addEventListener('keydown', onKeyDown);
         window.addEventListener('keyup', onKeyUp);
@@ -778,7 +782,7 @@ const PdfPage = ({
             const octx = overlay.getContext('2d');
             if (octx) octx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-            textLayerRef.current.innerHTML = '';
+            textLayerRef.current.innerHTML ='';
             textLayerRef.current.style.width = `${vp.width}px`;
             textLayerRef.current.style.height = `${vp.height}px`;
 
@@ -787,13 +791,13 @@ const PdfPage = ({
                 await renderTask.promise;
             } catch (err: any) {
                 // Re-renders (zoom/rotation) cancel in-flight render tasks.
-                if (err?.name === 'RenderingCancelledException') return;
+                if (err?.name ==='RenderingCancelledException') return;
                 throw err;
             }
 
             try {
                 const textContent = await page.getTextContent();
-                textLayerRef.current.innerHTML = '';
+                textLayerRef.current.innerHTML ='';
                 const viewerMod: any = await import('pdfjs-dist/web/pdf_viewer.mjs');
                 const TextLayerCtor = viewerMod.TextLayer;
                 if (TextLayerCtor) {
@@ -826,30 +830,30 @@ const PdfPage = ({
         if (!layer) return;
         layer
             .querySelectorAll('.search-match, .search-match-current')
-            .forEach((el) => el.classList.remove('search-match', 'search-match-current'));
+            .forEach((el) => el.classList.remove('search-match','search-match-current'));
 
         if (!searchQuery.trim() || searchHits.length === 0) return;
         const hasHitOnThisPage = searchHits.some((h) => h.pageIndex === pageNumber);
         if (!hasHitOnThisPage) return;
 
         const leafSpans = Array.from(layer.querySelectorAll('span')).filter(
-            (s) => s.children.length === 0 && (s.textContent || '').length > 0
+            (s) => s.children.length === 0 && (s.textContent ||'').length > 0
         ) as HTMLElement[];
         if (leafSpans.length === 0) return;
 
         const offsets: { start: number; end: number; span: HTMLElement }[] = [];
-        let concat = '';
+        let concat ='';
         leafSpans.forEach((s) => {
-            const text = s.textContent || '';
+            const text = s.textContent ||'';
             offsets.push({ start: concat.length, end: concat.length + text.length, span: s });
             concat += text;
         });
 
-        const escaped = searchQuery.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const escaped = searchQuery.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
         const pattern = searchWholeWord ? `\\b${escaped}\\b` : escaped;
         let re: RegExp;
         try {
-            re = new RegExp(pattern, searchCaseSensitive ? 'g' : 'gi');
+            re = new RegExp(pattern, searchCaseSensitive ?'g' :'gi');
         } catch {
             return;
         }
@@ -922,36 +926,36 @@ const PdfPage = ({
             const isErasing = pendingEraseIds.has(ann.id);
             const baseAlpha = isErasing ? 0.25 : 1.0;
 
-            if (ann.type === 'draw') {
+            if (ann.type ==='draw') {
                 if (!ann.points || ann.points.length < 1) return;
                 ctx.save();
                 ctx.globalAlpha = (ann.opacity ?? 1) * baseAlpha;
                 ctx.strokeStyle = ann.color;
                 ctx.lineWidth = (ann.thickness || 2) * zoomScale;
-                ctx.lineCap = 'round';
-                ctx.lineJoin = 'round';
+                ctx.lineCap ='round';
+                ctx.lineJoin ='round';
                 drawSmoothPath(ann.points);
                 ctx.stroke();
                 ctx.restore();
-            } else if (ann.type === 'highlight') {
+            } else if (ann.type ==='highlight') {
                 if (!ann.points || ann.points.length < 1) return;
                 ctx.save();
                 ctx.globalAlpha = 0.4 * baseAlpha;
-                ctx.globalCompositeOperation = 'multiply';
+                ctx.globalCompositeOperation ='multiply';
                 ctx.strokeStyle = ann.color;
                 ctx.lineWidth = (ann.thickness || 16) * zoomScale;
-                ctx.lineCap = 'round';
-                ctx.lineJoin = 'round';
+                ctx.lineCap ='round';
+                ctx.lineJoin ='round';
                 drawSmoothPath(ann.points);
                 ctx.stroke();
                 ctx.restore();
-            } else if (ann.type === 'text-highlight') {
+            } else if (ann.type ==='text-highlight') {
                 if (!ann.rects) return;
                 ctx.save();
                 ctx.globalAlpha = baseAlpha;
-                const style = (ann.markupStyle as MarkupStyle) || 'highlight';
-                if (style === 'highlight') {
-                    ctx.globalCompositeOperation = 'multiply';
+                const style = (ann.markupStyle as MarkupStyle) ||'highlight';
+                if (style ==='highlight') {
+                    ctx.globalCompositeOperation ='multiply';
                     ctx.fillStyle = ann.color;
                     ctx.globalAlpha = 0.45 * baseAlpha;
                     ann.rects.forEach((r) => {
@@ -962,7 +966,7 @@ const PdfPage = ({
                             r.h * zoomScale
                         );
                     });
-                } else if (style === 'underline') {
+                } else if (style ==='underline') {
                     ctx.strokeStyle = ann.color;
                     ctx.lineWidth = Math.max(1.5, 2 * zoomScale);
                     ann.rects.forEach((r) => {
@@ -972,7 +976,7 @@ const PdfPage = ({
                         ctx.lineTo((r.x + r.w) * zoomScale, y);
                         ctx.stroke();
                     });
-                } else if (style === 'strikethrough') {
+                } else if (style ==='strikethrough') {
                     ctx.strokeStyle = ann.color;
                     ctx.lineWidth = Math.max(1.5, 2 * zoomScale);
                     ann.rects.forEach((r) => {
@@ -984,7 +988,31 @@ const PdfPage = ({
                     });
                 }
                 ctx.restore();
-            } else if (ann.type === 'shape') {
+            } else if (ann.type ==='caret') {
+                if (ann.x === undefined || ann.y === undefined) return;
+                ctx.save();
+                ctx.globalAlpha = baseAlpha;
+                const x = ann.x * zoomScale;
+                const y = ann.y * zoomScale;
+                const h = (ann.height || 14) * zoomScale;
+                const bottom = y + h;
+                ctx.strokeStyle = ann.color ||'#0F172A';
+                ctx.lineWidth = 1.75 * zoomScale;
+                ctx.lineCap ='round';
+                ctx.lineJoin ='round';
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x, bottom);
+                ctx.stroke();
+                const wing = 5 * zoomScale;
+                const tip = 7 * zoomScale;
+                ctx.beginPath();
+                ctx.moveTo(x - wing, bottom + tip);
+                ctx.lineTo(x, bottom);
+                ctx.lineTo(x + wing, bottom + tip);
+                ctx.stroke();
+                ctx.restore();
+            } else if (ann.type ==='shape') {
                 if (
                     ann.x === undefined ||
                     ann.y === undefined ||
@@ -999,16 +1027,16 @@ const PdfPage = ({
                 const w = ann.width * zoomScale;
                 const h = ann.height * zoomScale;
                 ctx.beginPath();
-                if (ann.shapeType === 'rectangle') {
+                if (ann.shapeType ==='rectangle') {
                     ctx.rect(x, y, w, h);
-                } else if (ann.shapeType === 'circle') {
+                } else if (ann.shapeType ==='circle') {
                     const rx = Math.abs(w / 2);
                     const ry = Math.abs(h / 2);
                     ctx.ellipse(x + w / 2, y + h / 2, rx, ry, 0, 0, 2 * Math.PI);
-                } else if (ann.shapeType === 'line') {
+                } else if (ann.shapeType ==='line') {
                     ctx.moveTo(x, y);
                     ctx.lineTo(x + w, y + h);
-                } else if (ann.shapeType === 'arrow') {
+                } else if (ann.shapeType ==='arrow') {
                     const angle = Math.atan2(h, w);
                     const arrowSize = Math.max(8, (ann.thickness || 2) * 4);
                     ctx.moveTo(x, y);
@@ -1027,24 +1055,24 @@ const PdfPage = ({
                 ctx.lineWidth = (ann.thickness || 2) * zoomScale;
                 if (
                     ann.fillColor &&
-                    ann.fillColor !== 'transparent' &&
-                    ann.shapeType !== 'line' &&
-                    ann.shapeType !== 'arrow'
+                    ann.fillColor !=='transparent' &&
+                    ann.shapeType !=='line' &&
+                    ann.shapeType !=='arrow'
                 ) {
                     ctx.fillStyle = ann.fillColor;
                     ctx.fill();
                 }
-                if (ann.color !== 'transparent') ctx.stroke();
+                if (ann.color !=='transparent') ctx.stroke();
                 ctx.restore();
             }
             // Comments render as DOM stickies — skip canvas pin to avoid double UI.
         });
 
         // Marquee selection box
-        if (activeTool === 'select' && selectionBox) {
+        if (activeTool ==='select' && selectionBox) {
             ctx.save();
-            ctx.fillStyle = 'rgba(59, 130, 246, 0.12)';
-            ctx.strokeStyle = 'rgba(59, 130, 246, 0.7)';
+            ctx.fillStyle ='rgba(59, 130, 246, 0.12)';
+            ctx.strokeStyle ='rgba(59, 130, 246, 0.7)';
             ctx.lineWidth = 1;
             const minX = Math.min(selectionBox.startX, selectionBox.endX) * zoomScale;
             const minY = Math.min(selectionBox.startY, selectionBox.endY) * zoomScale;
@@ -1062,7 +1090,7 @@ const PdfPage = ({
             const b = annotationBounds(ann);
             if (!b) return;
             ctx.save();
-            ctx.strokeStyle = '#3b82f6';
+            ctx.strokeStyle ='#3b82f6';
             ctx.lineWidth = 1;
             ctx.setLineDash([5, 4]);
             ctx.strokeRect(
@@ -1073,11 +1101,11 @@ const PdfPage = ({
             );
             if (
                 RESIZABLE_TYPES.has(ann.type) &&
-                !(ann.type === 'shape' && (ann.shapeType === 'line' || ann.shapeType === 'arrow'))
+                !(ann.type ==='shape' && (ann.shapeType ==='line' || ann.shapeType ==='arrow'))
             ) {
                 ctx.setLineDash([]);
-                ctx.fillStyle = '#3b82f6';
-                ctx.strokeStyle = '#ffffff';
+                ctx.fillStyle ='#3b82f6';
+                ctx.strokeStyle ='#ffffff';
                 ctx.lineWidth = 2;
                 const size = RESIZE_HANDLE_SIZE;
                 [
@@ -1096,10 +1124,10 @@ const PdfPage = ({
         });
 
         // Eraser cursor preview
-        if (activeTool === 'eraser' && cursorPos) {
+        if (activeTool ==='eraser' && cursorPos) {
             ctx.save();
-            ctx.strokeStyle = 'rgba(15, 23, 42, 0.6)';
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.strokeStyle ='rgba(15, 23, 42, 0.6)';
+            ctx.fillStyle ='rgba(255, 255, 255, 0.4)';
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.arc(cursorPos.x * zoomScale, cursorPos.y * zoomScale, eraserSize * zoomScale, 0, Math.PI * 2);
@@ -1119,19 +1147,16 @@ const PdfPage = ({
         pendingEraseIds,
     ]);
 
-    // ── Native text-highlight handler (drives the highlight + select tools) ──
+    // ── Text selection: Highlight marks up; Caret only selects (Select-for-text) ──
     useEffect(() => {
-        if (activeTool !== 'highlight' && activeTool !== 'select') return;
+        if (activeTool !== 'highlight') return;
 
         const handleMouseUpGlobal = () => {
             const selection = window.getSelection();
-            if (!selection || selection.isCollapsed) return;
+            if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
             const textLayer = textLayerRef.current;
             if (!textLayer) return;
 
-            // The selection must intersect with OUR text layer. Don't require the
-            // commonAncestorContainer to be inside the layer (it may be a higher
-            // ancestor if the user dragged outside while finishing the selection).
             let intersects = false;
             for (let i = 0; i < selection.rangeCount; i++) {
                 const r = selection.getRangeAt(i);
@@ -1149,11 +1174,9 @@ const PdfPage = ({
             const range = selection.getRangeAt(0);
             const rects = range.getClientRects();
             const layerRect = textLayer.getBoundingClientRect();
-            const newId = crypto.randomUUID();
             const highlights: { x: number; y: number; w: number; h: number }[] = [];
             for (let i = 0; i < rects.length; i++) {
                 const r = rects[i];
-                // Clip to the text layer bounds so multi-page selections don't bleed.
                 const left = Math.max(r.left, layerRect.left);
                 const right = Math.min(r.right, layerRect.right);
                 const top = Math.max(r.top, layerRect.top);
@@ -1166,20 +1189,18 @@ const PdfPage = ({
                 if (w > 1 && h > 1) highlights.push({ x, y, w, h });
             }
 
-            // Only create a highlight annotation when the highlight tool is active;
-            // the select tool just allows users to copy/inspect text.
-            if (activeTool === 'highlight' && highlights.length > 0) {
-                addAnnotation({
-                    id: newId,
-                    type: 'text-highlight',
-                    pageIndex: pageNumber,
-                    color: highlightColor,
-                    markupStyle,
-                    rects: highlights,
-                    text: range.toString().slice(0, 200),
-                });
-                selection.removeAllRanges();
-            }
+            if (highlights.length === 0) return;
+
+            addAnnotation({
+                id: crypto.randomUUID(),
+                type: 'text-highlight',
+                pageIndex: pageNumber,
+                color: highlightColor,
+                markupStyle,
+                rects: highlights,
+                text: range.toString().slice(0, 200),
+            });
+            selection.removeAllRanges();
         };
 
         document.addEventListener('mouseup', handleMouseUpGlobal);
@@ -1200,7 +1221,7 @@ const PdfPage = ({
         if (!isShiftRef.current) return cur;
         const dx = cur.x - start.x;
         const dy = cur.y - start.y;
-        if (shapeType === 'line' || shapeType === 'arrow') {
+        if (shapeType ==='line' || shapeType ==='arrow') {
             // snap to nearest 45°
             const ang = Math.atan2(dy, dx);
             const snapped = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4);
@@ -1218,7 +1239,7 @@ const PdfPage = ({
     // ── Mouse down on overlay ──
     const handleMouseDown = (e: ReactMouseEvent) => {
         if (e.button !== 0) return;
-        if (activeTool === 'pan' || activeTool === 'highlight') return;
+        if (activeTool ==='pan' || activeTool ==='highlight' || activeTool ==='caret') return;
 
         const pos = getMousePos(e);
 
@@ -1240,7 +1261,7 @@ const PdfPage = ({
         if (activeTextAnnotationId) setActiveTextAnnotationId(null);
 
         // ── SELECT ──
-        if (activeTool === 'select') {
+        if (activeTool ==='select') {
             const resizeTarget = [...pageAnnotations]
                 .reverse()
                 .find((a) => selectedAnnotationIds.includes(a.id) && getResizeHandleAt(a, pos.x, pos.y, zoomScale));
@@ -1263,7 +1284,7 @@ const PdfPage = ({
 
             const hit = [...pageAnnotations]
                 .reverse()
-                .find((a) => hitTestAnnotation(a, pos.x, pos.y, 6, 'select'));
+                .find((a) => hitTestAnnotation(a, pos.x, pos.y, 6,'select'));
             if (hit) {
                 const isInSel = selectedAnnotationIds.includes(hit.id);
                 const ids = e.shiftKey
@@ -1275,7 +1296,7 @@ const PdfPage = ({
                         : [hit.id];
                 setSelectedAnnotationIds(ids);
                 setForceEditId(null);
-                if (hit.type === 'text' || hit.type === 'comment') {
+                if (hit.type ==='text' || hit.type ==='comment') {
                     setActiveTextAnnotationId(hit.id);
                 } else {
                     setActiveTextAnnotationId(null);
@@ -1301,17 +1322,17 @@ const PdfPage = ({
         }
 
         // ── ERASER ──
-        if (activeTool === 'eraser') {
+        if (activeTool ==='eraser') {
             setErasing(true);
             const initial = new Set<string>();
             pageAnnotations.forEach((a) => {
-                if (a.type === 'text' || a.type === 'comment') return;
+                if (a.type ==='text' || a.type ==='comment') return;
                 if (hitTestAnnotation(a, pos.x, pos.y, eraserSize)) initial.add(a.id);
             });
             // Click-to-erase: also remove text/comment if hit by direct point
             const directHit = pageAnnotations.find(
                 (a) =>
-                    (a.type === 'text' || a.type === 'comment') &&
+                    (a.type ==='text' || a.type ==='comment') &&
                     a.x !== undefined &&
                     a.y !== undefined &&
                     pos.x >= a.x &&
@@ -1325,24 +1346,24 @@ const PdfPage = ({
         }
 
         // ── TYPE / COMMENT (click to place) ──
-        if (activeTool === 'type' || activeTool === 'comment') {
+        if (activeTool ==='type' || activeTool ==='comment') {
             e.preventDefault();
             const id = crypto.randomUUID();
             const newAnn: Annotation = {
                 id,
-                type: activeTool === 'type' ? 'text' : 'comment',
+                type: activeTool ==='type' ?'text' :'comment',
                 pageIndex: pageNumber,
                 x: pos.x,
                 y: pos.y,
                 width: 180,
                 height: fontSize * 1.5,
-                color: activeTool === 'comment' ? '#0F172A' : textColor,
+                color: activeTool ==='comment' ?'#0F172A' : textColor,
                 fontSize,
                 fontFamily: useEditorStore.getState().fontFamily,
                 isBold: useEditorStore.getState().isBold,
                 isItalic: useEditorStore.getState().isItalic,
                 isUnderline: useEditorStore.getState().isUnderline,
-                text: '',
+                text:'',
             };
             addAnnotation(newAnn);
             setActiveTextAnnotationId(id);
@@ -1350,10 +1371,10 @@ const PdfPage = ({
         }
 
         // ── SIGNATURE / IMAGE STAMP ──
-        if (activeTool === 'signature' || activeTool === 'image') {
-            const dataUrl = activeTool === 'signature' ? signatureDataUrl : stampDataUrl;
+        if (activeTool ==='signature' || activeTool ==='image') {
+            const dataUrl = activeTool ==='signature' ? signatureDataUrl : stampDataUrl;
             if (!dataUrl) {
-                if (activeTool === 'signature') setSignatureModalOpen(true);
+                if (activeTool ==='signature') setSignatureModalOpen(true);
                 else useEditorStore.getState().requestImagePicker();
                 return;
             }
@@ -1361,17 +1382,17 @@ const PdfPage = ({
             img.onload = () => {
                 const naturalW = img.naturalWidth;
                 const naturalH = img.naturalHeight;
-                const targetW = activeTool === 'signature' ? 200 : Math.min(naturalW, 300);
+                const targetW = activeTool ==='signature' ? 200 : Math.min(naturalW, 300);
                 const targetH = (naturalH / naturalW) * targetW;
                 addAnnotation({
                     id: crypto.randomUUID(),
-                    type: 'signature',
+                    type:'signature',
                     pageIndex: pageNumber,
                     x: pos.x - targetW / 2,
                     y: pos.y - targetH / 2,
                     width: targetW,
                     height: targetH,
-                    color: 'transparent',
+                    color:'transparent',
                     imageDataUrl: dataUrl,
                 });
             };
@@ -1385,11 +1406,11 @@ const PdfPage = ({
         setCurrentAnnotationId(id);
         drawStart.current = pos;
 
-        if (activeTool === 'draw') {
-            if (penMode === 'highlighter') {
+        if (activeTool ==='draw') {
+            if (penMode ==='highlighter') {
                 addAnnotation({
                     id,
-                    type: 'highlight',
+                    type:'highlight',
                     pageIndex: pageNumber,
                     points: [pos],
                     color: highlightColor,
@@ -1398,7 +1419,7 @@ const PdfPage = ({
             } else {
                 addAnnotation({
                     id,
-                    type: 'draw',
+                    type:'draw',
                     pageIndex: pageNumber,
                     points: [pos],
                     color: strokeColor,
@@ -1406,10 +1427,10 @@ const PdfPage = ({
                     opacity: drawOpacity,
                 });
             }
-        } else if (activeTool === 'shape') {
+        } else if (activeTool ==='shape') {
             addAnnotation({
                 id,
-                type: 'shape',
+                type:'shape',
                 pageIndex: pageNumber,
                 shapeType,
                 x: pos.x,
@@ -1427,7 +1448,7 @@ const PdfPage = ({
     const handleMouseMove = (e: ReactMouseEvent | MouseEvent) => {
         const pos = getMousePos(e);
 
-        if (activeTool === 'eraser') setCursorPos(pos);
+        if (activeTool ==='eraser') setCursorPos(pos);
 
         // Resize selected annotation
         if (resizingSelection && resizeRef.current) {
@@ -1459,16 +1480,16 @@ const PdfPage = ({
         }
 
         // Marquee
-        if (activeTool === 'select' && selectionBox) {
+        if (activeTool ==='select' && selectionBox) {
             setSelectionBox((prev) => (prev ? { ...prev, endX: pos.x, endY: pos.y } : null));
             return;
         }
 
         // Eraser scrub
-        if (activeTool === 'eraser' && erasing) {
+        if (activeTool ==='eraser' && erasing) {
             const next = new Set(pendingEraseIds);
             pageAnnotations.forEach((a) => {
-                if (a.type === 'text' || a.type === 'comment') return;
+                if (a.type ==='text' || a.type ==='comment') return;
                 if (next.has(a.id)) return;
                 if (hitTestAnnotation(a, pos.x, pos.y, eraserSize)) next.add(a.id);
             });
@@ -1478,7 +1499,7 @@ const PdfPage = ({
 
         if (!isDrawing || !currentAnnotationId) return;
 
-        if (activeTool === 'draw') {
+        if (activeTool ==='draw') {
             const ann = pageAnnotations.find((a) => a.id === currentAnnotationId);
             if (ann && ann.points) {
                 const last = ann.points[ann.points.length - 1];
@@ -1486,7 +1507,7 @@ const PdfPage = ({
                     updateAnnotation(currentAnnotationId, { points: [...ann.points, pos] }, false);
                 }
             }
-        } else if (activeTool === 'shape' && drawStart.current) {
+        } else if (activeTool ==='shape' && drawStart.current) {
             const target = applyShapeConstraint(drawStart.current, pos);
             updateAnnotation(
                 currentAnnotationId,
@@ -1559,7 +1580,7 @@ const PdfPage = ({
         }
 
         // Marquee result
-        if (activeTool === 'select' && selectionBox) {
+        if (activeTool ==='select' && selectionBox) {
             const minX = Math.min(selectionBox.startX, selectionBox.endX);
             const maxX = Math.max(selectionBox.startX, selectionBox.endX);
             const minY = Math.min(selectionBox.startY, selectionBox.endY);
@@ -1576,7 +1597,7 @@ const PdfPage = ({
             if (ids.length > 0) {
                 setSelectedAnnotationIds(ids);
                 const sole = ids.length === 1 ? pageAnnotations.find((a) => a.id === ids[0]) : null;
-                if (sole && (sole.type === 'text' || sole.type === 'comment')) {
+                if (sole && (sole.type ==='text' || sole.type ==='comment')) {
                     setActiveTextAnnotationId(sole.id);
                 } else {
                     setActiveTextAnnotationId(null);
@@ -1588,7 +1609,7 @@ const PdfPage = ({
         }
 
         // Commit eraser scrub
-        if (activeTool === 'eraser' && erasing) {
+        if (activeTool ==='eraser' && erasing) {
             const ids = Array.from(pendingEraseIds);
             if (ids.length > 0) removeAnnotations(ids);
             setPendingEraseIds(new Set());
@@ -1598,7 +1619,7 @@ const PdfPage = ({
 
         // Commit draw / shape (single history entry was already added by addAnnotation)
         // Drop tiny zero-length shapes
-        if (currentAnnotationId && activeTool === 'shape') {
+        if (currentAnnotationId && activeTool ==='shape') {
             const ann = pageAnnotations.find((a) => a.id === currentAnnotationId);
             if (
                 ann &&
@@ -1615,21 +1636,21 @@ const PdfPage = ({
     };
 
     const handleMouseLeave = () => {
-        if (activeTool === 'eraser') setCursorPos(null);
+        if (activeTool ==='eraser') setCursorPos(null);
         // Don't terminate active drag/marquee/draw interactions just because the
         // cursor briefly left the overlay (e.g. moved across a textbox). Those
         // are kept alive by document-level listeners registered below.
     };
 
     const handleDoubleClick = (e: ReactMouseEvent) => {
-        if (activeTool !== 'select') return;
+        if (activeTool !=='select') return;
         const pos = getMousePos(e);
         const hit = [...pageAnnotations]
             .reverse()
             .find(
                 (a) =>
-                    (a.type === 'text' || a.type === 'comment') &&
-                    hitTestAnnotation(a, pos.x, pos.y, 6, 'select')
+                    (a.type ==='text' || a.type ==='comment') &&
+                    hitTestAnnotation(a, pos.x, pos.y, 6,'select')
             );
         if (!hit) return;
         e.preventDefault();
@@ -1648,43 +1669,43 @@ const PdfPage = ({
     // Cursor + pointer-events policy
     const cursorClass = useMemo(() => {
         switch (activeTool) {
-            case 'pan':
-                return 'cursor-grab';
-            case 'draw':
-            case 'shape':
-                return 'cursor-crosshair';
-            case 'type':
-            case 'comment':
-                return 'cursor-text';
-            case 'eraser':
-                return 'cursor-none';
-            case 'signature':
-            case 'image':
-                return 'cursor-copy';
-            case 'highlight':
-                return 'cursor-text';
-            case 'select':
-                return 'cursor-default';
+            case'pan':
+                return'cursor-grab';
+            case'draw':
+            case'shape':
+                return'cursor-crosshair';
+            case'type':
+            case'comment':
+                return'cursor-text';
+            case'eraser':
+                return'cursor-none';
+            case'signature':
+            case'image':
+                return'cursor-copy';
+            case'highlight':
+            case'caret':
+                return'cursor-text';
+            case'select':
+                return'cursor-default';
             default:
-                return 'cursor-default';
+                return'cursor-default';
         }
     }, [activeTool]);
 
     const overlayInteractive = useMemo<ToolType[]>(
-        () => ['select', 'draw', 'shape', 'eraser', 'type', 'comment', 'signature', 'image'],
+        () => ['select','draw','shape','eraser','type','comment','signature','image'],
         []
     );
 
-    // Only Highlight needs native PDF text selection. Select/Type must hit the
-    // overlay above the text layer or placement/selection over text breaks.
-    const textLayerInteractive = useMemo<ToolType[]>(() => ['highlight'], []);
+    // Highlight marks text; Caret selects text (Select-for-text). Both need the text layer.
+    const textLayerInteractive = useMemo<ToolType[]>(() => ['highlight', 'caret'], []);
 
     return (
         <div
             ref={wrapperRef}
             data-page={pageNumber}
             className="relative shadow-md ring-1 ring-slate-300/40 bg-white mx-auto rounded-sm"
-            style={{ width: viewport ? viewport.width : 'auto' }}
+            style={{ width: viewport ? viewport.width :'auto' }}
         >
             {/* Page number badge */}
             <div className="absolute -left-12 top-2 hidden md:flex flex-col items-center text-[10px] font-semibold text-slate-400 select-none">
@@ -1698,14 +1719,15 @@ const PdfPage = ({
             <div
                 ref={textLayerRef}
                 className={clsx(
-                    'textLayer absolute inset-0 z-15',
+'textLayer absolute inset-0 z-15',
                     textLayerInteractive.includes(activeTool)
-                        ? 'text-layer-active'
-                        : 'pointer-events-none'
+                        ?'text-layer-active'
+                        :'pointer-events-none'
                 )}
                 style={{
                     opacity: activeTool === 'highlight' ? 0.45 : 1,
-                    cursor: activeTool === 'highlight' ? 'text' : undefined,
+                    cursor:
+                        activeTool === 'highlight' || activeTool === 'caret' ? 'text' : undefined,
                 }}
             />
 
@@ -1714,7 +1736,7 @@ const PdfPage = ({
                 ref={overlayCanvasRef}
                 className={clsx('absolute inset-0 z-10 block max-w-full', cursorClass)}
                 style={{
-                    pointerEvents: overlayInteractive.includes(activeTool) ? 'auto' : 'none',
+                    pointerEvents: overlayInteractive.includes(activeTool) ?'auto' :'none',
                 }}
                 onMouseDown={handleMouseDown}
                 onMouseMove={handleMouseMove}
@@ -1725,7 +1747,7 @@ const PdfPage = ({
             {/* DOM-rendered signatures (so PNG transparency works) */}
             <div className="absolute inset-0 z-11 pointer-events-none">
                 {pageAnnotations
-                    .filter((a) => a.type === 'signature' && a.imageDataUrl)
+                    .filter((a) => a.type ==='signature' && a.imageDataUrl)
                     .map((ann) => {
                         const isErasing = pendingEraseIds.has(ann.id);
                         return (
@@ -1734,8 +1756,8 @@ const PdfPage = ({
                                 src={ann.imageDataUrl}
                                 alt="signature"
                                 className={clsx(
-                                    'absolute select-none transition-opacity',
-                                    isErasing && 'opacity-25'
+'absolute select-none transition-opacity',
+                                    isErasing &&'opacity-25'
                                 )}
                                 draggable={false}
                                 style={{
@@ -1752,17 +1774,17 @@ const PdfPage = ({
             {/* DOM text annotations (text + comment) */}
             <div className="absolute inset-0 z-20 pointer-events-none">
                 {pageAnnotations
-                    .filter((a) => a.type === 'text' || a.type === 'comment')
+                    .filter((a) => a.type ==='text' || a.type ==='comment')
                     .map((ann) => {
                         const selected = selectedAnnotationIds.includes(ann.id);
                         const active =
                             activeTextAnnotationId === ann.id ||
-                            (activeTool === 'select' && selected);
+                            (activeTool ==='select' && selected);
                         // Select tool uses the overlay for hit/drag/resize; type/comment keep DOM interaction.
                         const hoverable =
-                            activeTool === 'type' ||
-                            activeTool === 'comment' ||
-                            (activeTool === 'select' && forceEditId === ann.id);
+                            activeTool ==='type' ||
+                            activeTool ==='comment' ||
+                            (activeTool ==='select' && forceEditId === ann.id);
                         return (
                             <TextAnnotationElement
                                 key={ann.id}
@@ -1770,7 +1792,7 @@ const PdfPage = ({
                                 isActive={active}
                                 isHoverable={hoverable}
                                 forceEditing={forceEditId === ann.id}
-                                showDomHandles={activeTool !== 'select'}
+                                showDomHandles={activeTool !=='select'}
                                 zoomScale={zoomScale}
                                 viewportWidth={viewport?.width || 800}
                                 removeAnnotation={removeAnnotation}
@@ -1822,7 +1844,7 @@ const PdfCanvas = forwardRef<PdfCanvasHandle, PdfCanvasProps>(
                 const container = containerRef.current;
                 if (el && container) {
                     const top = el.offsetTop - container.offsetTop - 24;
-                    container.scrollTo({ top, behavior: 'smooth' });
+                    container.scrollTo({ top, behavior:'smooth' });
                 }
             },
         }));
@@ -1839,13 +1861,13 @@ const PdfCanvas = forwardRef<PdfCanvasHandle, PdfCanvasProps>(
                 const ae = document.activeElement;
                 return (
                     ae &&
-                    (ae.tagName === 'INPUT' ||
-                        ae.tagName === 'TEXTAREA' ||
+                    (ae.tagName ==='INPUT' ||
+                        ae.tagName ==='TEXTAREA' ||
                         ae.hasAttribute('contenteditable'))
                 );
             };
             const handleKeyDown = (e: KeyboardEvent) => {
-                if (e.key === 'Backspace' || e.key === 'Delete') {
+                if (e.key ==='Backspace' || e.key ==='Delete') {
                     if (inEditableField()) return;
                     const {
                         selectedAnnotationIds,
@@ -1864,7 +1886,7 @@ const PdfCanvas = forwardRef<PdfCanvasHandle, PdfCanvasProps>(
                     }
                     return;
                 }
-                if (e.key === 'Escape') {
+                if (e.key ==='Escape') {
                     useEditorStore.getState().setSelectedAnnotationIds([]);
                     useEditorStore.getState().setActiveTextAnnotationId(null);
                     return;
@@ -1889,7 +1911,7 @@ const PdfCanvas = forwardRef<PdfCanvasHandle, PdfCanvasProps>(
                     return;
                 }
                 // Ctrl/Cmd+D duplicates the selection
-                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() ==='d') {
                     if (inEditableField()) return;
                     const { selectedAnnotationIds } = useEditorStore.getState();
                     if (selectedAnnotationIds.length === 0) return;
@@ -1951,17 +1973,17 @@ const PdfCanvas = forwardRef<PdfCanvasHandle, PdfCanvasProps>(
         // Apply fit mode → compute zoomScale
         useEffect(() => {
             const container = containerRef.current;
-            if (!container || !firstPageSize || fitMode === 'custom') return;
+            if (!container || !firstPageSize || fitMode ==='custom') return;
 
             const compute = () => {
                 const cw = container.clientWidth - 80;
                 const ch = container.clientHeight - 80;
                 let scale = 1;
-                if (fitMode === 'width') {
+                if (fitMode ==='width') {
                     scale = cw / firstPageSize.width;
-                } else if (fitMode === 'page') {
+                } else if (fitMode ==='page') {
                     scale = Math.min(cw / firstPageSize.width, ch / firstPageSize.height);
-                } else if (fitMode === 'auto') {
+                } else if (fitMode ==='auto') {
                     scale = Math.min(cw / firstPageSize.width, 1.5);
                 }
                 scale = Math.max(0.25, Math.min(4, scale));
@@ -1998,7 +2020,7 @@ const PdfCanvas = forwardRef<PdfCanvasHandle, PdfCanvasProps>(
                     let bestPage = 0;
                     let bestRatio = -1;
                     entries.forEach((en) => {
-                        const p = parseInt(en.target.getAttribute('data-page') || '0', 10);
+                        const p = parseInt(en.target.getAttribute('data-page') ||'0', 10);
                         if (!p) return;
                         if (en.intersectionRatio > bestRatio) {
                             bestRatio = en.intersectionRatio;
@@ -2017,7 +2039,7 @@ const PdfCanvas = forwardRef<PdfCanvasHandle, PdfCanvasProps>(
         useEffect(() => {
             const container = containerRef.current;
             if (!container) return;
-            if (activeTool !== 'pan') return;
+            if (activeTool !=='pan') return;
 
             let dragging = false;
             let startX = 0,
@@ -2030,7 +2052,7 @@ const PdfCanvas = forwardRef<PdfCanvasHandle, PdfCanvasProps>(
                 startY = e.clientY;
                 sl = container.scrollLeft;
                 st = container.scrollTop;
-                container.style.cursor = 'grabbing';
+                container.style.cursor ='grabbing';
             };
             const onMouseMove = (e: MouseEvent) => {
                 if (!dragging) return;
@@ -2039,17 +2061,17 @@ const PdfCanvas = forwardRef<PdfCanvasHandle, PdfCanvasProps>(
             };
             const onMouseUp = () => {
                 dragging = false;
-                container.style.cursor = 'grab';
+                container.style.cursor ='grab';
             };
             container.addEventListener('mousedown', onMouseDown);
             document.addEventListener('mousemove', onMouseMove);
             document.addEventListener('mouseup', onMouseUp);
-            container.style.cursor = 'grab';
+            container.style.cursor ='grab';
             return () => {
                 container.removeEventListener('mousedown', onMouseDown);
                 document.removeEventListener('mousemove', onMouseMove);
                 document.removeEventListener('mouseup', onMouseUp);
-                container.style.cursor = '';
+                container.style.cursor ='';
             };
         }, [activeTool]);
 
@@ -2063,7 +2085,7 @@ const PdfCanvas = forwardRef<PdfCanvasHandle, PdfCanvasProps>(
             const container = containerRef.current;
             if (el && container) {
                 const top = el.offsetTop - container.offsetTop - 24;
-                container.scrollTo({ top, behavior: 'smooth' });
+                container.scrollTo({ top, behavior:'smooth' });
             }
         }, [currentSearchIndex, searchHits]);
 
@@ -2072,8 +2094,8 @@ const PdfCanvas = forwardRef<PdfCanvasHandle, PdfCanvasProps>(
         return (
             <div
                 className={clsx(
-                    'absolute inset-0 overflow-auto py-8 px-4 flex flex-col items-center gap-6',
-                    activeTool === 'pan' && 'cursor-grab'
+'absolute inset-0 overflow-auto py-8 px-4 flex flex-col items-center gap-6',
+                    activeTool ==='pan' &&'cursor-grab'
                 )}
                 ref={containerRef}
             >
@@ -2102,5 +2124,5 @@ const PdfCanvas = forwardRef<PdfCanvasHandle, PdfCanvasProps>(
     }
 );
 
-PdfCanvas.displayName = 'PdfCanvas';
+PdfCanvas.displayName ='PdfCanvas';
 export default PdfCanvas;

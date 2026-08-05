@@ -1,5 +1,5 @@
-import React from 'react';
-import { useEditorStore, ToolType } from '@/store/editorStore';
+import React from'react';
+import { useEditorStore, ToolType } from'@/store/editorStore';
 import {
     MousePointer2,
     Hand,
@@ -13,8 +13,9 @@ import {
     MessageSquarePlus,
     PenLine,
     Image as ImageIcon,
-} from 'lucide-react';
-import clsx from 'clsx';
+    TextCursorInput,
+} from'lucide-react';
+import clsx from'clsx';
 
 interface ToolDef {
     id: ToolType;
@@ -24,19 +25,20 @@ interface ToolDef {
 }
 
 const TOOLS: ToolDef[] = [
-    { id: 'select', icon: MousePointer2, label: 'Select', shortcut: 'V' },
-    { id: 'pan', icon: Hand, label: 'Pan', shortcut: 'H' },
+    { id:'select', icon: MousePointer2, label:'Select', shortcut:'V' },
+    { id:'pan', icon: Hand, label:'Pan', shortcut:'H' },
 ];
 
 const ANNOTATION_TOOLS: ToolDef[] = [
-    { id: 'type', icon: Type, label: 'Text', shortcut: 'T' },
-    { id: 'highlight', icon: Highlighter, label: 'Highlight', shortcut: 'L' },
-    { id: 'draw', icon: Pen, label: 'Draw', shortcut: 'D' },
-    { id: 'shape', icon: Square, label: 'Shape', shortcut: 'S' },
-    { id: 'comment', icon: MessageSquarePlus, label: 'Comment', shortcut: 'C' },
-    { id: 'signature', icon: PenLine, label: 'Signature', shortcut: 'G' },
-    { id: 'image', icon: ImageIcon, label: 'Image', shortcut: 'I' },
-    { id: 'eraser', icon: Eraser, label: 'Eraser', shortcut: 'E' },
+    { id:'type', icon: Type, label:'Text', shortcut:'T' },
+    { id:'highlight', icon: Highlighter, label:'Highlight', shortcut:'L' },
+    { id: 'caret', icon: TextCursorInput, label: 'Caret', shortcut: 'A' },
+    { id:'draw', icon: Pen, label:'Draw', shortcut:'D' },
+    { id:'shape', icon: Square, label:'Shape', shortcut:'S' },
+    { id:'comment', icon: MessageSquarePlus, label:'Comment', shortcut:'C' },
+    { id:'signature', icon: PenLine, label:'Signature', shortcut:'G' },
+    { id:'image', icon: ImageIcon, label:'Image', shortcut:'I' },
+    { id:'eraser', icon: Eraser, label:'Eraser', shortcut:'E' },
 ];
 
 export default function Toolbar() {
@@ -58,10 +60,10 @@ export default function Toolbar() {
         setActiveTool(id);
         // Read latest values so keyboard-shortcut closures never go stale.
         const state = useEditorStore.getState();
-        if (id === 'signature' && !state.signatureDataUrl) {
+        if (id ==='signature' && !state.signatureDataUrl) {
             setSignatureModalOpen(true);
         }
-        if (id === 'image' && !state.stampDataUrl) {
+        if (id ==='image' && !state.stampDataUrl) {
             imageInputRef.current?.click();
         }
     };
@@ -72,11 +74,11 @@ export default function Toolbar() {
 
     const onImageFile = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
-        e.target.value = '';
+        e.target.value ='';
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
-            if (typeof reader.result === 'string') setStampDataUrl(reader.result);
+            if (typeof reader.result ==='string') setStampDataUrl(reader.result);
         };
         reader.readAsDataURL(file);
     };
@@ -84,17 +86,17 @@ export default function Toolbar() {
     React.useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             const t = e.target as HTMLElement;
-            if (t.isContentEditable || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return;
+            if (t.isContentEditable || t.tagName ==='INPUT' || t.tagName ==='TEXTAREA') return;
 
             // Undo / Redo
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() ==='z') {
                 e.preventDefault();
                 if (e.shiftKey) {
                     if (futureAnnotations.length > 0) redo();
                 } else if (pastAnnotations.length > 0) undo();
                 return;
             }
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() ==='y') {
                 e.preventDefault();
                 if (futureAnnotations.length > 0) redo();
                 return;
@@ -103,16 +105,17 @@ export default function Toolbar() {
             // Tool shortcuts (single key, no modifier)
             if (e.ctrlKey || e.metaKey || e.altKey) return;
             const map: Record<string, ToolType> = {
-                v: 'select',
-                h: 'pan',
-                t: 'type',
-                l: 'highlight',
-                d: 'draw',
-                s: 'shape',
-                c: 'comment',
-                g: 'signature',
-                i: 'image',
-                e: 'eraser',
+                v:'select',
+                h:'pan',
+                t:'type',
+                l:'highlight',
+                a:'caret',
+                d:'draw',
+                s:'shape',
+                c:'comment',
+                g:'signature',
+                i:'image',
+                e:'eraser',
             };
             const key = e.key.toLowerCase();
             if (map[key]) {
@@ -140,10 +143,10 @@ export default function Toolbar() {
                     onClick={undo}
                     disabled={pastAnnotations.length === 0}
                     className={clsx(
-                        'p-2 rounded-md transition-colors',
+'p-2 rounded-md transition-colors',
                         pastAnnotations.length === 0
-                            ? 'text-slate-300 cursor-not-allowed'
-                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                            ?'text-slate-300 cursor-not-allowed'
+                            :'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                     )}
                     title="Undo (Ctrl+Z)"
                 >
@@ -153,10 +156,10 @@ export default function Toolbar() {
                     onClick={redo}
                     disabled={futureAnnotations.length === 0}
                     className={clsx(
-                        'p-2 rounded-md transition-colors',
+'p-2 rounded-md transition-colors',
                         futureAnnotations.length === 0
-                            ? 'text-slate-300 cursor-not-allowed'
-                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                            ?'text-slate-300 cursor-not-allowed'
+                            :'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                     )}
                     title="Redo (Ctrl+Shift+Z)"
                 >
@@ -211,21 +214,21 @@ function ToolButton({
         <button
             onClick={onClick}
             className={clsx(
-                'group relative inline-flex items-center gap-1.5 px-2 py-1.5 rounded-md transition-colors',
+'group relative inline-flex items-center gap-1.5 px-2 py-1.5 rounded-md transition-colors',
                 active
-                    ? 'bg-white shadow-sm text-slate-900 ring-1 ring-slate-200'
-                    : 'text-slate-600 hover:bg-white/80 hover:text-slate-900'
+                    ?'bg-white shadow-sm text-slate-900 ring-1 ring-slate-200'
+                    :'text-slate-600 hover:bg-white/80 hover:text-slate-900'
             )}
             title={`${tool.label} (${tool.shortcut})`}
         >
             <Icon size={15} />
             {showLabel && (
-                <span className="text-[12px] font-medium hidden md:inline font-['Satoshi']">{tool.label}</span>
+                <span className="text-[12px] font-medium hidden md:inline">{tool.label}</span>
             )}
         </button>
     );
 }
 
 function Divider({ light }: { light?: boolean }) {
-    return <div className={clsx('w-px h-5 mx-1', light ? 'bg-slate-200/70' : 'bg-slate-200')} />;
+    return <div className={clsx('w-px h-5 mx-1', light ?'bg-slate-200/70' :'bg-slate-200')} />;
 }

@@ -1,6 +1,6 @@
-# salantor pdf
+# tria
 
-Local-first PDF editor. Open the app, upload a PDF, annotate, and download — no account or cloud backend required. Documents are stored in your browser (IndexedDB).
+Local-first PDF editor. Open the app, upload a PDF, annotate, and download — no account required. Documents stay in your browser (IndexedDB).
 
 ## Run locally
 

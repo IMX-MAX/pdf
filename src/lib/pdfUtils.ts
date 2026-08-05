@@ -254,6 +254,36 @@ export const downloadPdfWithEdits = async (
                 }
             }
 
+            // ── CARET (insert mark) ───────────────────────────────
+            else if (ann.type === 'caret' && ann.x !== undefined && ann.y !== undefined) {
+                const h = ann.height || 14;
+                const top = space.toPdf(ann.x, ann.y);
+                const bottom = space.toPdf(ann.x, ann.y + h);
+                const left = space.toPdf(ann.x - 5, ann.y + h + 7);
+                const right = space.toPdf(ann.x + 5, ann.y + h + 7);
+                page.drawLine({
+                    start: top,
+                    end: bottom,
+                    thickness: 1.5,
+                    color,
+                    lineCap: LineCapStyle.Round,
+                });
+                page.drawLine({
+                    start: left,
+                    end: bottom,
+                    thickness: 1.5,
+                    color,
+                    lineCap: LineCapStyle.Round,
+                });
+                page.drawLine({
+                    start: right,
+                    end: bottom,
+                    thickness: 1.5,
+                    color,
+                    lineCap: LineCapStyle.Round,
+                });
+            }
+
             // ── DRAW (freehand pen) ───────────────────────────────
             else if (ann.type === 'draw' && ann.points && ann.points.length > 0) {
                 const opacity = ann.opacity ?? 1;

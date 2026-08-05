@@ -1,7 +1,7 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import Dashboard from '@/pages/Dashboard';
-import Editor from '@/pages/Editor';
+import React from'react';
+import { BrowserRouter, Routes, Route, Navigate } from'react-router-dom';
+import Dashboard from'@/pages/Dashboard';
+import Editor from'@/pages/Editor';
 
 function App() {
     return (

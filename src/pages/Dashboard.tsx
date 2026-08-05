@@ -1,18 +1,18 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { listPdfsLocal, savePdfLocal, deletePdfLocal, LocalPdfRecord } from '@/lib/indexedDB';
-import { FileText, Search, Upload, Loader2, X, MoreHorizontal, Clock } from 'lucide-react';
-import { useDropzone } from 'react-dropzone';
-import BrandLogo from '@/components/BrandLogo';
+import React, { useEffect, useMemo, useState } from'react';
+import { useNavigate } from'react-router-dom';
+import { listPdfsLocal, savePdfLocal, deletePdfLocal, LocalPdfRecord } from'@/lib/indexedDB';
+import { FileText, Search, Upload, Loader2, X, MoreHorizontal, Clock } from'lucide-react';
+import { useDropzone } from'react-dropzone';
+import BrandLogo from'@/components/BrandLogo';
 
 export type LocalPdf = LocalPdfRecord;
 
 function formatRelative(iso: string) {
     const t = new Date(iso).getTime();
-    if (Number.isNaN(t)) return '';
+    if (Number.isNaN(t)) return'';
     const diff = Date.now() - t;
     const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'Just now';
+    if (mins < 1) return'Just now';
     if (mins < 60) return `${mins}m ago`;
     const hours = Math.floor(mins / 60);
     if (hours < 24) return `${hours}h ago`;
@@ -65,7 +65,7 @@ export default function Dashboard() {
 
     const onDrop = async (acceptedFiles: File[]) => {
         const file = acceptedFiles[0];
-        if (!file || file.type !== 'application/pdf') {
+        if (!file || file.type !=='application/pdf') {
             alert('Please select a valid PDF file.');
             return;
         }
@@ -86,7 +86,7 @@ export default function Dashboard() {
 
     const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
         onDrop,
-        accept: { 'application/pdf': ['.pdf'] },
+        accept: {'application/pdf': ['.pdf'] },
         maxFiles: 1,
         noClick: true,
         noKeyboard: true,
@@ -186,12 +186,12 @@ export default function Dashboard() {
                         <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-14 text-center">
                             <FileText className="mx-auto mb-3 h-10 w-10 text-slate-300" />
                             <h3 className="text-base font-semibold text-slate-700">
-                                {searchQuery ? 'No matches' : 'No documents yet'}
+                                {searchQuery ?'No matches' :'No documents yet'}
                             </h3>
                             <p className="mt-1 text-sm text-slate-500">
                                 {searchQuery
-                                    ? 'Try a different search.'
-                                    : 'Upload a PDF to get started.'}
+                                    ?'Try a different search.'
+                                    :'Upload a PDF to get started.'}
                             </p>
                         </div>
                     ) : (
@@ -203,8 +203,8 @@ export default function Dashboard() {
                                         key={pdf.$id}
                                         className={
                                             index !== filteredPdfs.length - 1
-                                                ? 'border-b border-slate-100'
-                                                : ''
+                                                ?'border-b border-slate-100'
+                                                :''
                                         }
                                     >
                                         <div className="group flex items-center gap-3 px-4 py-3.5 transition hover:bg-slate-50 sm:px-5">
@@ -222,7 +222,7 @@ export default function Dashboard() {
                                                     </p>
                                                     <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
                                                         <Clock className="h-3 w-3" />
-                                                        {when || 'Saved locally'}
+                                                        {when ||'Saved locally'}
                                                     </p>
                                                 </div>
                                             </button>
@@ -298,9 +298,9 @@ export default function Dashboard() {
                                 onClick={() => !isUploading && open()}
                                 className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-10 transition-colors ${
                                     isDragActive
-                                        ? 'border-slate-900 bg-slate-100'
-                                        : 'border-slate-200 hover:border-slate-400 hover:bg-slate-50'
-                                } ${isUploading ? 'pointer-events-none opacity-50' : ''}`}
+                                        ?'border-slate-900 bg-slate-100'
+                                        :'border-slate-200 hover:border-slate-400 hover:bg-slate-50'
+                                } ${isUploading ?'pointer-events-none opacity-50' :''}`}
                             >
                                 <input {...getInputProps()} />
                                 {isUploading ? (

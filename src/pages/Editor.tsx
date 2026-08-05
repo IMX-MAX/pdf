@@ -1,16 +1,16 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import * as pdfjsLib from 'pdfjs-dist';
-import { getPdfLocal, getPdfFileLocal, savePdfAnnotationsLocal, touchPdfOpenedLocal } from '@/lib/indexedDB';
-import { downloadBlob, downloadPdfWithEdits } from '@/lib/pdfUtils';
-import Toolbar from '@/components/editor/Toolbar';
-import PdfCanvas, { PdfCanvasHandle } from '@/components/editor/PdfCanvas';
-import LeftSidebar from '@/components/editor/LeftSidebar';
-import PropertiesPanel from '@/components/editor/PropertiesPanel';
-import StatusBar from '@/components/editor/StatusBar';
-import SignaturePad from '@/components/editor/SignaturePad';
-import { useEditorStore } from '@/store/editorStore';
-import BrandLogo from '@/components/BrandLogo';
+import React, { useCallback, useEffect, useRef, useState } from'react';
+import { useParams, useNavigate } from'react-router-dom';
+import * as pdfjsLib from'pdfjs-dist';
+import { getPdfLocal, getPdfFileLocal, savePdfAnnotationsLocal, touchPdfOpenedLocal } from'@/lib/indexedDB';
+import { downloadBlob, downloadPdfWithEdits } from'@/lib/pdfUtils';
+import Toolbar from'@/components/editor/Toolbar';
+import PdfCanvas, { PdfCanvasHandle } from'@/components/editor/PdfCanvas';
+import LeftSidebar from'@/components/editor/LeftSidebar';
+import PropertiesPanel from'@/components/editor/PropertiesPanel';
+import StatusBar from'@/components/editor/StatusBar';
+import SignaturePad from'@/components/editor/SignaturePad';
+import { useEditorStore } from'@/store/editorStore';
+import BrandLogo from'@/components/BrandLogo';
 import {
     ChevronLeft,
     Loader2,
@@ -19,8 +19,8 @@ import {
     Search,
     PanelLeftOpen,
     PanelRightOpen,
-} from 'lucide-react';
-import { LocalPdfRecord } from '@/lib/indexedDB';
+} from'lucide-react';
+import { LocalPdfRecord } from'@/lib/indexedDB';
 
 export default function Editor() {
     const { docId } = useParams<{ docId: string }>();
@@ -119,27 +119,27 @@ export default function Editor() {
         const onKey = (e: KeyboardEvent) => {
             const tgt = e.target as HTMLElement;
             const inField =
-                tgt && (tgt.isContentEditable || tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA');
+                tgt && (tgt.isContentEditable || tgt.tagName ==='INPUT' || tgt.tagName ==='TEXTAREA');
 
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() ==='f') {
                 e.preventDefault();
                 setLeftSidebarOpen(true);
                 setLeftSidebarTab('search');
                 return;
             }
 
-            if ((e.ctrlKey || e.metaKey) && e.key === '\\') {
+            if ((e.ctrlKey || e.metaKey) && e.key ==='\\') {
                 e.preventDefault();
                 useEditorStore.getState().toggleLeftSidebar();
                 return;
             }
 
-            if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) {
+            if ((e.ctrlKey || e.metaKey) && (e.key ==='=' || e.key ==='+')) {
                 e.preventDefault();
                 setZoomScale((s) => Math.min(4, s + 0.1));
                 return;
             }
-            if ((e.ctrlKey || e.metaKey) && e.key === '-') {
+            if ((e.ctrlKey || e.metaKey) && e.key ==='-') {
                 e.preventDefault();
                 setZoomScale((s) => Math.max(0.25, s - 0.1));
                 return;
@@ -147,13 +147,13 @@ export default function Editor() {
 
             if (inField) return;
 
-            if (e.key === '[') {
+            if (e.key ==='[') {
                 e.preventDefault();
                 jumpToPage(Math.max(1, currentPage - 1));
-            } else if (e.key === ']') {
+            } else if (e.key ===']') {
                 e.preventDefault();
                 jumpToPage(Math.min(useEditorStore.getState().numPages, currentPage + 1));
-            } else if (e.key === 'F3') {
+            } else if (e.key ==='F3') {
                 e.preventDefault();
                 if (e.shiftKey) prevSearchHit();
                 else nextSearchHit();
@@ -187,7 +187,7 @@ export default function Editor() {
                     <BrandLogo showWordmark={false} imageClassName="h-5" className="mr-1" />
                     <button
                         onClick={() => navigate('/')}
-                        className="inline-flex items-center gap-1 px-2 py-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors text-[12px] font-medium font-['Satoshi']"
+                        className="inline-flex items-center gap-1 px-2 py-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors text-[12px] font-medium"
                     >
                         <ChevronLeft size={14} />
                         Files
@@ -212,13 +212,13 @@ export default function Editor() {
                         </button>
                     )}
                     <div className="flex flex-col min-w-0 ml-1">
-                        <h1 className="text-[13px] font-semibold text-slate-900 truncate max-w-[40vw] font-['Satoshi']">
-                            {pdfMeta?.fileName || 'Untitled'}
+                        <h1 className="text-[13px] font-semibold text-slate-900 truncate max-w-[40vw]">
+                            {pdfMeta?.fileName ||'Untitled'}
                         </h1>
-                        <span className="text-[10px] text-slate-500 truncate font-['Satoshi']">
+                        <span className="text-[10px] text-slate-500 truncate">
                             {pdfMeta?.lastModified
                                 ? `Edited ${new Date(pdfMeta.lastModified).toLocaleString()}`
-                                : 'All changes saved'}
+                                :'All changes saved'}
                         </span>
                     </div>
                 </div>

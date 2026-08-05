@@ -1,17 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useEditorStore } from '@/store/editorStore';
-import { Pen, Type as TypeIcon, Upload, X, Eraser } from 'lucide-react';
-import clsx from 'clsx';
+import React, { useEffect, useRef, useState } from'react';
+import { useEditorStore } from'@/store/editorStore';
+import { Pen, Type as TypeIcon, Upload, X, Eraser } from'lucide-react';
+import clsx from'clsx';
 
-type Tab = 'draw' | 'type' | 'upload';
+type Tab ='draw' |'type' |'upload';
 
 const SIG_FONTS = [
-    { label: 'Script', value: '"Segoe Script", "Brush Script MT", cursive' },
-    { label: 'Italic', value: 'Georgia, "Times New Roman", serif' },
-    { label: 'Sans', value: '"Satoshi", system-ui, sans-serif' },
+    { label:'Script', value:'"Segoe Script","Brush Script MT", cursive' },
+    { label:'Italic', value:'Georgia,"Times New Roman", serif' },
+    { label:'Sans', value:'"Geist Sans", system-ui, sans-serif' },
 ];
 
-const INK_COLORS = ['#0F172A', '#1D4ED8', '#9F1239'];
+const INK_COLORS = ['#0F172A','#1D4ED8','#9F1239'];
 
 export default function SignaturePad() {
     const {
@@ -80,8 +80,8 @@ export default function SignaturePad() {
         if (!ctx || !lastPos.current) return;
         const p = pointerToCanvas(e);
         const pressure = e.pressure ? Math.max(0.4, e.pressure) : 1;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
+        ctx.lineCap ='round';
+        ctx.lineJoin ='round';
         ctx.strokeStyle = ink;
         ctx.lineWidth = 2.2 * pressure * p.scale;
         ctx.beginPath();
@@ -136,12 +136,12 @@ export default function SignaturePad() {
     const handleApply = async () => {
         let dataUrl: string | null = null;
 
-        if (tab === 'draw') {
+        if (tab ==='draw') {
             if (!hasInkRef.current) return;
             const c = canvasRef.current;
             if (!c) return;
             dataUrl = tightCrop(c).toDataURL('image/png');
-        } else if (tab === 'type') {
+        } else if (tab ==='type') {
             if (!typedName.trim()) return;
             const off = document.createElement('canvas');
             off.width = 1024;
@@ -150,11 +150,11 @@ export default function SignaturePad() {
             if (!ctx) return;
             ctx.fillStyle = ink;
             ctx.font = `60px ${typedFont}`;
-            ctx.textBaseline = 'middle';
-            ctx.textAlign = 'center';
+            ctx.textBaseline ='middle';
+            ctx.textAlign ='center';
             ctx.fillText(typedName, off.width / 2, off.height / 2);
             dataUrl = tightCrop(off).toDataURL('image/png');
-        } else if (tab === 'upload') {
+        } else if (tab ==='upload') {
             const inp = document.getElementById('sig-file-input') as HTMLInputElement | null;
             if (!inp || !inp.files || !inp.files[0]) return;
             const file = inp.files[0];
@@ -192,13 +192,13 @@ export default function SignaturePad() {
                 </div>
 
                 <div className="flex items-center gap-1 px-4 pt-3">
-                    <TabBtn label="Draw" icon={Pen} active={tab === 'draw'} onClick={() => setTab('draw')} />
-                    <TabBtn label="Type" icon={TypeIcon} active={tab === 'type'} onClick={() => setTab('type')} />
-                    <TabBtn label="Upload" icon={Upload} active={tab === 'upload'} onClick={() => setTab('upload')} />
+                    <TabBtn label="Draw" icon={Pen} active={tab ==='draw'} onClick={() => setTab('draw')} />
+                    <TabBtn label="Type" icon={TypeIcon} active={tab ==='type'} onClick={() => setTab('type')} />
+                    <TabBtn label="Upload" icon={Upload} active={tab ==='upload'} onClick={() => setTab('upload')} />
                 </div>
 
                 <div className="p-5">
-                    {tab === 'draw' && (
+                    {tab ==='draw' && (
                         <div>
                             <div className="border border-slate-200 rounded-lg overflow-hidden bg-white relative">
                                 <canvas
@@ -206,7 +206,7 @@ export default function SignaturePad() {
                                     width={PAD_WIDTH}
                                     height={PAD_HEIGHT}
                                     className="block w-full touch-none cursor-crosshair"
-                                    style={{ maxWidth: '100%', height: PAD_HEIGHT }}
+                                    style={{ maxWidth:'100%', height: PAD_HEIGHT }}
                                     onPointerDown={startDraw}
                                     onPointerMove={moveDraw}
                                     onPointerUp={endDraw}
@@ -224,10 +224,10 @@ export default function SignaturePad() {
                                             key={c}
                                             onClick={() => setIink(c)}
                                             className={clsx(
-                                                'w-5 h-5 rounded-full border transition-all',
+'w-5 h-5 rounded-full border transition-all',
                                                 ink === c
-                                                    ? 'ring-2 ring-slate-700 ring-offset-1 border-white'
-                                                    : 'border-slate-200 hover:scale-110'
+                                                    ?'ring-2 ring-slate-700 ring-offset-1 border-white'
+                                                    :'border-slate-200 hover:scale-110'
                                             )}
                                             style={{ background: c }}
                                         />
@@ -243,7 +243,7 @@ export default function SignaturePad() {
                         </div>
                     )}
 
-                    {tab === 'type' && (
+                    {tab ==='type' && (
                         <div>
                             <input
                                 value={typedName}
@@ -263,10 +263,10 @@ export default function SignaturePad() {
                                         key={f.label}
                                         onClick={() => setTypedFont(f.value)}
                                         className={clsx(
-                                            'px-2.5 py-1 text-[11px] rounded-md border',
+'px-2.5 py-1 text-[11px] rounded-md border',
                                             typedFont === f.value
-                                                ? 'border-slate-900 bg-slate-100 text-slate-900'
-                                                : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                                                ?'border-slate-900 bg-slate-100 text-slate-900'
+                                                :'border-slate-200 text-slate-600 hover:bg-slate-50'
                                         )}
                                     >
                                         {f.label}
@@ -278,10 +278,10 @@ export default function SignaturePad() {
                                             key={c}
                                             onClick={() => setIink(c)}
                                             className={clsx(
-                                                'w-5 h-5 rounded-full border transition-all',
+'w-5 h-5 rounded-full border transition-all',
                                                 ink === c
-                                                    ? 'ring-2 ring-slate-700 ring-offset-1 border-white'
-                                                    : 'border-slate-200 hover:scale-110'
+                                                    ?'ring-2 ring-slate-700 ring-offset-1 border-white'
+                                                    :'border-slate-200 hover:scale-110'
                                             )}
                                             style={{ background: c }}
                                         />
@@ -291,7 +291,7 @@ export default function SignaturePad() {
                         </div>
                     )}
 
-                    {tab === 'upload' && (
+                    {tab ==='upload' && (
                         <div>
                             <label
                                 htmlFor="sig-file-input"
@@ -345,10 +345,10 @@ function TabBtn({
         <button
             onClick={onClick}
             className={clsx(
-                'inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium rounded-md transition-colors',
+'inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium rounded-md transition-colors',
                 active
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'text-slate-600 hover:bg-slate-100'
+                    ?'bg-slate-900 text-white shadow-sm'
+                    :'text-slate-600 hover:bg-slate-100'
             )}
         >
             <Icon size={13} />

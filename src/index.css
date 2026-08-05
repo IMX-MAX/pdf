@@ -1,39 +1,29 @@
 @import "tailwindcss";
-
-@font-face {
-  font-family: 'Satoshi';
-  src: url('/fonts/Satoshi-Regular.otf') format('opentype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Satoshi';
-  src: url('/fonts/Satoshi-Medium.otf') format('opentype');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Satoshi';
-  src: url('/fonts/Satoshi-Bold.otf') format('opentype');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
+@import "@fontsource/geist-sans/400.css";
+@import "@fontsource/geist-sans/500.css";
+@import "@fontsource/geist-sans/600.css";
+@import "@fontsource/geist-sans/700.css";
 
 @theme {
   --color-primary: #0f1217;
   --color-primary-dark: #090b0f;
   --color-bg-subtle: #f8fafc;
   --color-border: #e2e8f0;
+  --font-sans: "Geist Sans", "Geist", ui-sans-serif, system-ui, sans-serif;
+}
+
+html,
+body,
+#root,
+button,
+input,
+textarea,
+select {
+  font-family: "Geist Sans", "Geist", ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
   @apply bg-white text-slate-900 antialiased;
-  font-family: 'Satoshi', sans-serif;
 }
 
 /* Auth pages stay distinct from the product dashboard shell */
@@ -76,9 +66,7 @@ body:has(.auth-form-in) {
   transform-origin: 0% 0%;
 }
 
-/* Active mode: enable native text selection (highlight + select + type tools).
-   Use descendant selectors so nested marked-content spans (produced by recent
-   pdfjs-dist builds) still receive pointer events and become selectable. */
+/* Active mode: enable native text selection (highlight + caret tools). */
 .text-layer-active {
   pointer-events: none !important;
   z-index: 15 !important;

@@ -1,5 +1,5 @@
-import React from 'react';
-import { useEditorStore, Annotation, MarkupStyle, PenMode } from '@/store/editorStore';
+import React from'react';
+import { useEditorStore, Annotation, MarkupStyle, PenMode } from'@/store/editorStore';
 import {
     PanelRightClose,
     Bold,
@@ -16,36 +16,36 @@ import {
     Strikethrough,
     PenLine,
     ImagePlus,
-} from 'lucide-react';
-import clsx from 'clsx';
+} from'lucide-react';
+import clsx from'clsx';
 
 const STROKE_SWATCHES = [
-    '#0F172A',
-    '#EF4444',
-    '#F97316',
-    '#EAB308',
-    '#22C55E',
-    '#06B6D4',
-    '#3B82F6',
-    '#8B5CF6',
-    '#EC4899',
-    '#FFFFFF',
+'#0F172A',
+'#EF4444',
+'#F97316',
+'#EAB308',
+'#22C55E',
+'#06B6D4',
+'#3B82F6',
+'#8B5CF6',
+'#EC4899',
+'#FFFFFF',
 ];
 
 const HIGHLIGHT_SWATCHES = [
-    '#FDE68A',
-    '#FECACA',
-    '#FED7AA',
-    '#BBF7D0',
-    '#BAE6FD',
-    '#DDD6FE',
-    '#FBCFE8',
+'#FDE68A',
+'#FECACA',
+'#FED7AA',
+'#BBF7D0',
+'#BAE6FD',
+'#DDD6FE',
+'#FBCFE8',
 ];
 
 const FONT_FAMILIES = [
-    { value: 'sans-serif', label: 'Sans Serif' },
-    { value: 'serif', label: 'Serif' },
-    { value: 'monospace', label: 'Monospace' },
+    { value:'sans-serif', label:'Sans Serif' },
+    { value:'serif', label:'Serif' },
+    { value:'monospace', label:'Monospace' },
 ];
 
 export default function PropertiesPanel() {
@@ -118,7 +118,7 @@ export default function PropertiesPanel() {
         <aside className="w-72 bg-white border-l border-slate-200 flex flex-col shrink-0 overflow-hidden">
             {/* Header */}
             <div className="h-10 px-3 border-b border-slate-200 flex items-center justify-between">
-                <span className="text-[11px] font-semibold tracking-wide text-slate-700 uppercase font-['Satoshi']">
+                <span className="text-[11px] font-semibold tracking-wide text-slate-700 uppercase">
                     Properties
                 </span>
                 <button
@@ -184,19 +184,19 @@ export default function PropertiesPanel() {
 
                 {/* Always show: page section */}
                 <Section title="Current Page">
-                    <div className="text-[11px] text-slate-500 mb-2 font-['Satoshi']">
+                    <div className="text-[11px] text-slate-500 mb-2">
                         Rotation: {pageRotations[currentPage] || 0}°
                     </div>
                     <div className="flex gap-2">
                         <button
                             onClick={() => rotatePage(currentPage, -90)}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] font-medium border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700 font-['Satoshi']"
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] font-medium border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700"
                         >
                             <RotateCcw size={12} /> Rotate left
                         </button>
                         <button
                             onClick={() => rotatePage(currentPage, 90)}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] font-medium border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700 font-['Satoshi']"
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] font-medium border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700"
                         >
                             <RotateCw size={12} /> Rotate right
                         </button>
@@ -255,31 +255,33 @@ function ToolProperties(props: any) {
     const stampInputRef = React.useRef<HTMLInputElement>(null);
     const onStampFile = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
-        e.target.value = '';
+        e.target.value ='';
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
-            if (typeof reader.result === 'string') setStampDataUrl(reader.result);
+            if (typeof reader.result ==='string') setStampDataUrl(reader.result);
         };
         reader.readAsDataURL(file);
     };
 
-    if (activeTool === 'select' || activeTool === 'pan') {
+    if (activeTool === 'select' || activeTool === 'pan' || activeTool === 'caret') {
         return (
             <Section title="Tool">
-                <p className="text-[11px] text-slate-500 font-['Satoshi']">
+                <p className="text-[11px] text-slate-500 leading-relaxed">
                     {activeTool === 'select'
                         ? 'Click to select annotations. Drag a marquee to multi-select. Press ⌫ to delete.'
-                        : 'Click and drag to pan around the document.'}
+                        : activeTool === 'caret'
+                          ? 'Drag to select text in the document — like Select, but for text. Copy with Ctrl+C. Switch to Highlight to mark text up with color, underline, or strike.'
+                          : 'Click and drag to pan around the document.'}
                 </p>
             </Section>
         );
     }
 
-    if (activeTool === 'draw') {
+    if (activeTool ==='draw') {
         const modes: { id: PenMode; label: string; icon: any }[] = [
-            { id: 'pen', label: 'Pen', icon: PenLine },
-            { id: 'highlighter', label: 'Highlighter', icon: Highlighter },
+            { id:'pen', label:'Pen', icon: PenLine },
+            { id:'highlighter', label:'Highlighter', icon: Highlighter },
         ];
         return (
             <>
@@ -290,10 +292,10 @@ function ToolProperties(props: any) {
                                 key={id}
                                 onClick={() => setPenMode(id)}
                                 className={clsx(
-                                    'flex flex-col items-center justify-center gap-1 py-2 rounded-md border text-[10px] transition-colors',
+'flex flex-col items-center justify-center gap-1 py-2 rounded-md border text-[10px] transition-colors',
                                     penMode === id
-                                        ? 'border-slate-900 bg-slate-100 text-slate-900'
-                                        : 'border-slate-200 hover:bg-slate-50 text-slate-600'
+                                        ?'border-slate-900 bg-slate-100 text-slate-900'
+                                        :'border-slate-200 hover:bg-slate-50 text-slate-600'
                                 )}
                             >
                                 <Icon size={14} />
@@ -302,7 +304,7 @@ function ToolProperties(props: any) {
                         ))}
                     </div>
                 </Section>
-                {penMode === 'highlighter' ? (
+                {penMode ==='highlighter' ? (
                     <>
                         <Section title="Highlighter Color">
                             <Swatches
@@ -389,31 +391,31 @@ function ToolProperties(props: any) {
                     <ColorInput value={highlightColor} onChange={setHighlightColor} />
                 </Section>
                 <p className="text-[11px] text-slate-500 leading-relaxed">
-                    Drag across text in the document to highlight, underline, or strike it through.
+                    Drag across text to highlight, underline, or strike. Use Caret when you only want to select/copy text.
                 </p>
             </>
         );
     }
 
-    if (activeTool === 'shape') {
+    if (activeTool ==='shape') {
         return (
             <>
                 <Section title="Shape">
                     <div className="grid grid-cols-4 gap-1.5">
                         {[
-                            { id: 'rectangle', icon: Square, label: 'Rect' },
-                            { id: 'circle', icon: Circle, label: 'Circle' },
-                            { id: 'line', icon: Minus, label: 'Line' },
-                            { id: 'arrow', icon: MoveUpRight, label: 'Arrow' },
+                            { id:'rectangle', icon: Square, label:'Rect' },
+                            { id:'circle', icon: Circle, label:'Circle' },
+                            { id:'line', icon: Minus, label:'Line' },
+                            { id:'arrow', icon: MoveUpRight, label:'Arrow' },
                         ].map(({ id, icon: Icon, label }) => (
                             <button
                                 key={id}
                                 onClick={() => setShapeType(id)}
                                 className={clsx(
-                                    'flex flex-col items-center justify-center gap-1 py-2 rounded-md border text-[10px] transition-colors',
+'flex flex-col items-center justify-center gap-1 py-2 rounded-md border text-[10px] transition-colors',
                                     shapeType === id
-                                        ? 'border-slate-900 bg-slate-100 text-slate-900'
-                                        : 'border-slate-200 hover:bg-slate-50 text-slate-600'
+                                        ?'border-slate-900 bg-slate-100 text-slate-900'
+                                        :'border-slate-200 hover:bg-slate-50 text-slate-600'
                                 )}
                             >
                                 <Icon size={14} />
@@ -431,16 +433,16 @@ function ToolProperties(props: any) {
                         <button
                             onClick={() => setFillColor('transparent')}
                             className={clsx(
-                                'flex-1 px-2 py-1 text-[11px] rounded-md border',
-                                fillColor === 'transparent'
-                                    ? 'border-slate-900 bg-slate-100 text-slate-900'
-                                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+'flex-1 px-2 py-1 text-[11px] rounded-md border',
+                                fillColor ==='transparent'
+                                    ?'border-slate-900 bg-slate-100 text-slate-900'
+                                    :'border-slate-200 text-slate-600 hover:bg-slate-50'
                             )}
                         >
                             None
                         </button>
                         <ColorInput
-                            value={fillColor === 'transparent' ? '#ffffff' : fillColor}
+                            value={fillColor ==='transparent' ?'#ffffff' : fillColor}
                             onChange={setFillColor}
                             inline
                         />
@@ -453,7 +455,7 @@ function ToolProperties(props: any) {
         );
     }
 
-    if (activeTool === 'type' || activeTool === 'comment') {
+    if (activeTool ==='type' || activeTool ==='comment') {
         return (
             <>
                 <Section title="Font">
@@ -472,10 +474,10 @@ function ToolProperties(props: any) {
                         <button
                             onClick={() => setIsBold(!isBold)}
                             className={clsx(
-                                'flex-1 flex items-center justify-center py-1.5 rounded-md border',
+'flex-1 flex items-center justify-center py-1.5 rounded-md border',
                                 isBold
-                                    ? 'border-slate-900 bg-slate-100 text-slate-900'
-                                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                                    ?'border-slate-900 bg-slate-100 text-slate-900'
+                                    :'border-slate-200 text-slate-600 hover:bg-slate-50'
                             )}
                         >
                             <Bold size={13} />
@@ -483,10 +485,10 @@ function ToolProperties(props: any) {
                         <button
                             onClick={() => setIsItalic(!isItalic)}
                             className={clsx(
-                                'flex-1 flex items-center justify-center py-1.5 rounded-md border',
+'flex-1 flex items-center justify-center py-1.5 rounded-md border',
                                 isItalic
-                                    ? 'border-slate-900 bg-slate-100 text-slate-900'
-                                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                                    ?'border-slate-900 bg-slate-100 text-slate-900'
+                                    :'border-slate-200 text-slate-600 hover:bg-slate-50'
                             )}
                         >
                             <Italic size={13} />
@@ -494,10 +496,10 @@ function ToolProperties(props: any) {
                         <button
                             onClick={() => setIsUnderline(!isUnderline)}
                             className={clsx(
-                                'flex-1 flex items-center justify-center py-1.5 rounded-md border',
+'flex-1 flex items-center justify-center py-1.5 rounded-md border',
                                 isUnderline
-                                    ? 'border-slate-900 bg-slate-100 text-slate-900'
-                                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                                    ?'border-slate-900 bg-slate-100 text-slate-900'
+                                    :'border-slate-200 text-slate-600 hover:bg-slate-50'
                             )}
                         >
                             <Underline size={13} />
@@ -515,7 +517,7 @@ function ToolProperties(props: any) {
         );
     }
 
-    if (activeTool === 'eraser') {
+    if (activeTool ==='eraser') {
         return (
             <Section title={`Eraser size · ${eraserSize}px`}>
                 <Slider min={5} max={80} value={eraserSize} onChange={setEraserSize} />
@@ -526,7 +528,7 @@ function ToolProperties(props: any) {
         );
     }
 
-    if (activeTool === 'signature') {
+    if (activeTool ==='signature') {
         return (
             <>
                 <Section title="Signature">
@@ -549,7 +551,7 @@ function ToolProperties(props: any) {
                             className="inline-flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] font-medium border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700"
                         >
                             <PenLine size={12} />
-                            {signatureDataUrl ? 'Replace' : 'Create'}
+                            {signatureDataUrl ?'Replace' :'Create'}
                         </button>
                         <button
                             onClick={clearSignature}
@@ -569,7 +571,7 @@ function ToolProperties(props: any) {
         );
     }
 
-    if (activeTool === 'image') {
+    if (activeTool ==='image') {
         return (
             <>
                 <input
@@ -599,7 +601,7 @@ function ToolProperties(props: any) {
                             className="inline-flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] font-medium border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700"
                         >
                             <ImagePlus size={12} />
-                            {stampDataUrl ? 'Replace' : 'Choose image'}
+                            {stampDataUrl ?'Replace' :'Choose image'}
                         </button>
                         <button
                             onClick={() => setStampDataUrl(null)}
@@ -638,7 +640,7 @@ function SelectedAnnotationProps({
 }) {
     return (
         <>
-            <Section title={`${ann.type === 'text' ? 'Text' : ann.type === 'comment' ? 'Comment' : ann.type} on page ${ann.pageIndex}`}>
+            <Section title={`${ann.type ==='text' ?'Text' : ann.type ==='comment' ?'Comment' : ann.type} on page ${ann.pageIndex}`}>
                 <button
                     onClick={onRemove}
                     className="w-full inline-flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-md"
@@ -647,11 +649,11 @@ function SelectedAnnotationProps({
                 </button>
             </Section>
 
-            {(ann.type === 'text' || ann.type === 'comment') && (
+            {(ann.type ==='text' || ann.type ==='comment') && (
                 <>
                     <Section title="Font">
                         <select
-                            value={ann.fontFamily || 'sans-serif'}
+                            value={ann.fontFamily ||'sans-serif'}
                             onChange={(e) => onTextProp({ fontFamily: e.target.value })}
                             className="w-full text-xs border border-slate-200 rounded-md px-2 py-1.5 mb-2"
                         >
@@ -665,10 +667,10 @@ function SelectedAnnotationProps({
                             <button
                                 onClick={() => onTextProp({ isBold: !ann.isBold })}
                                 className={clsx(
-                                    'flex-1 flex items-center justify-center py-1.5 rounded-md border',
+'flex-1 flex items-center justify-center py-1.5 rounded-md border',
                                     ann.isBold
-                                        ? 'border-slate-900 bg-slate-100 text-slate-900'
-                                        : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                                        ?'border-slate-900 bg-slate-100 text-slate-900'
+                                        :'border-slate-200 text-slate-600 hover:bg-slate-50'
                                 )}
                             >
                                 <Bold size={13} />
@@ -676,10 +678,10 @@ function SelectedAnnotationProps({
                             <button
                                 onClick={() => onTextProp({ isItalic: !ann.isItalic })}
                                 className={clsx(
-                                    'flex-1 flex items-center justify-center py-1.5 rounded-md border',
+'flex-1 flex items-center justify-center py-1.5 rounded-md border',
                                     ann.isItalic
-                                        ? 'border-slate-900 bg-slate-100 text-slate-900'
-                                        : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                                        ?'border-slate-900 bg-slate-100 text-slate-900'
+                                        :'border-slate-200 text-slate-600 hover:bg-slate-50'
                                 )}
                             >
                                 <Italic size={13} />
@@ -687,10 +689,10 @@ function SelectedAnnotationProps({
                             <button
                                 onClick={() => onTextProp({ isUnderline: !ann.isUnderline })}
                                 className={clsx(
-                                    'flex-1 flex items-center justify-center py-1.5 rounded-md border',
+'flex-1 flex items-center justify-center py-1.5 rounded-md border',
                                     ann.isUnderline
-                                        ? 'border-slate-900 bg-slate-100 text-slate-900'
-                                        : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                                        ?'border-slate-900 bg-slate-100 text-slate-900'
+                                        :'border-slate-200 text-slate-600 hover:bg-slate-50'
                                 )}
                             >
                                 <Underline size={13} />
@@ -716,7 +718,7 @@ function SelectedAnnotationProps({
                 </>
             )}
 
-            {(ann.type === 'shape' || ann.type === 'draw') && (
+            {(ann.type ==='shape' || ann.type ==='draw') && (
                 <>
                     <Section title="Stroke">
                         <Swatches
@@ -726,22 +728,22 @@ function SelectedAnnotationProps({
                         />
                         <ColorInput value={ann.color} onChange={(c) => onUpdate({ color: c })} />
                     </Section>
-                    {ann.type === 'shape' && (
+                    {ann.type ==='shape' && (
                         <Section title="Fill">
                             <div className="flex gap-2 mb-2">
                                 <button
-                                    onClick={() => onUpdate({ fillColor: 'transparent' })}
+                                    onClick={() => onUpdate({ fillColor:'transparent' })}
                                     className={clsx(
-                                        'flex-1 px-2 py-1 text-[11px] rounded-md border',
-                                        (ann.fillColor || 'transparent') === 'transparent'
-                                            ? 'border-slate-900 bg-slate-100 text-slate-900'
-                                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+'flex-1 px-2 py-1 text-[11px] rounded-md border',
+                                        (ann.fillColor ||'transparent') ==='transparent'
+                                            ?'border-slate-900 bg-slate-100 text-slate-900'
+                                            :'border-slate-200 text-slate-600 hover:bg-slate-50'
                                     )}
                                 >
                                     None
                                 </button>
                                 <ColorInput
-                                    value={ann.fillColor && ann.fillColor !== 'transparent' ? ann.fillColor : '#ffffff'}
+                                    value={ann.fillColor && ann.fillColor !=='transparent' ? ann.fillColor :'#ffffff'}
                                     onChange={(c) => onUpdate({ fillColor: c })}
                                     inline
                                 />
@@ -759,24 +761,24 @@ function SelectedAnnotationProps({
                 </>
             )}
 
-            {(ann.type === 'highlight' || ann.type === 'text-highlight') && (
+            {(ann.type ==='highlight' || ann.type ==='text-highlight') && (
                 <>
-                    {ann.type === 'text-highlight' && (
+                    {ann.type ==='text-highlight' && (
                         <Section title="Markup Style">
                             <div className="grid grid-cols-3 gap-1.5">
                                 {[
-                                    { id: 'highlight' as MarkupStyle, label: 'Fill', icon: Highlighter },
-                                    { id: 'underline' as MarkupStyle, label: 'Under', icon: Underline },
-                                    { id: 'strikethrough' as MarkupStyle, label: 'Strike', icon: Strikethrough },
+                                    { id:'highlight' as MarkupStyle, label:'Fill', icon: Highlighter },
+                                    { id:'underline' as MarkupStyle, label:'Under', icon: Underline },
+                                    { id:'strikethrough' as MarkupStyle, label:'Strike', icon: Strikethrough },
                                 ].map(({ id, label, icon: Icon }) => (
                                     <button
                                         key={id}
                                         onClick={() => onUpdate({ markupStyle: id })}
                                         className={clsx(
-                                            'flex flex-col items-center justify-center gap-1 py-2 rounded-md border text-[10px] transition-colors',
-                                            (ann.markupStyle || 'highlight') === id
-                                                ? 'border-slate-900 bg-slate-100 text-slate-900'
-                                                : 'border-slate-200 hover:bg-slate-50 text-slate-600'
+'flex flex-col items-center justify-center gap-1 py-2 rounded-md border text-[10px] transition-colors',
+                                            (ann.markupStyle ||'highlight') === id
+                                                ?'border-slate-900 bg-slate-100 text-slate-900'
+                                                :'border-slate-200 hover:bg-slate-50 text-slate-600'
                                         )}
                                     >
                                         <Icon size={14} />
@@ -794,7 +796,7 @@ function SelectedAnnotationProps({
                         />
                         <ColorInput value={ann.color} onChange={(c) => onUpdate({ color: c })} />
                     </Section>
-                    {ann.type === 'highlight' && (
+                    {ann.type ==='highlight' && (
                         <Section title={`Thickness · ${ann.thickness || 16}px`}>
                             <Slider
                                 min={6}
@@ -807,7 +809,7 @@ function SelectedAnnotationProps({
                 </>
             )}
 
-            {ann.type === 'signature' && (
+            {ann.type ==='signature' && (
                 <Section title="Size">
                     <p className="text-[11px] text-slate-500 mb-2">
                         {Math.round(ann.width || 0)} × {Math.round(ann.height || 0)}px
@@ -846,7 +848,7 @@ function SelectedAnnotationProps({
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
     return (
         <div>
-            <h3 className="text-[10px] font-semibold tracking-wide text-slate-500 uppercase mb-2 font-['Satoshi']">
+            <h3 className="text-[10px] font-semibold tracking-wide text-slate-500 uppercase mb-2">
                 {title}
             </h3>
             {children}
@@ -870,10 +872,10 @@ function Swatches({
                     key={c}
                     onClick={() => onChange(c)}
                     className={clsx(
-                        'w-5 h-5 rounded-full border transition-all',
+'w-5 h-5 rounded-full border transition-all',
                         value.toLowerCase() === c.toLowerCase()
-                            ? 'ring-2 ring-slate-700 ring-offset-1 border-white'
-                            : 'border-slate-200 hover:scale-110'
+                            ?'ring-2 ring-slate-700 ring-offset-1 border-white'
+                            :'border-slate-200 hover:scale-110'
                     )}
                     style={{ background: c }}
                     title={c}
@@ -893,10 +895,10 @@ function ColorInput({
     inline?: boolean;
 }) {
     return (
-        <div className={clsx('flex items-center gap-2', inline ? 'flex-1' : 'w-full')}>
+        <div className={clsx('flex items-center gap-2', inline ?'flex-1' :'w-full')}>
             <input
                 type="color"
-                value={value && value.startsWith('#') ? value : '#000000'}
+                value={value && value.startsWith('#') ? value :'#000000'}
                 onChange={(e) => onChange(e.target.value)}
                 className="w-7 h-7 rounded border border-slate-200 cursor-pointer"
             />

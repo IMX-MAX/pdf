@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { useEditorStore } from '@/store/editorStore';
+import React, { useEffect, useState } from'react';
+import { useEditorStore } from'@/store/editorStore';
 import {
     ChevronLeft,
     ChevronRight,
@@ -12,8 +12,8 @@ import {
     Maximize2,
     AlignJustify,
     Square,
-} from 'lucide-react';
-import clsx from 'clsx';
+} from'lucide-react';
+import clsx from'clsx';
 
 interface StatusBarProps {
     onJumpToPage: (page: number) => void;
@@ -53,18 +53,18 @@ export default function StatusBar({ onJumpToPage }: StatusBarProps) {
                 <button
                     onClick={toggleLeftSidebar}
                     className={clsx(
-                        'p-1 rounded transition-colors',
+'p-1 rounded transition-colors',
                         leftSidebarOpen
-                            ? 'text-slate-900 bg-slate-100'
-                            : 'text-slate-500 hover:bg-slate-100'
+                            ?'text-slate-900 bg-slate-100'
+                            :'text-slate-500 hover:bg-slate-100'
                     )}
                     title="Toggle pages panel (Ctrl+\\)"
                 >
                     <PanelLeft size={13} />
                 </button>
                 <span className="text-slate-300 mx-1">·</span>
-                <span className="tabular-nums font-['Satoshi']">
-                    {annotations.length} {annotations.length === 1 ? 'annotation' : 'annotations'}
+                <span className="tabular-nums">
+                    {annotations.length} {annotations.length === 1 ?'annotation' :'annotations'}
                 </span>
             </div>
 
@@ -92,12 +92,12 @@ export default function StatusBar({ onJumpToPage }: StatusBarProps) {
                         onChange={(e) => setPageInput(e.target.value)}
                         onBlur={submitPage}
                         onKeyDown={(e) => {
-                            if (e.key === 'Enter') submitPage();
+                            if (e.key ==='Enter') submitPage();
                         }}
-                        className="w-9 text-center text-[11px] font-medium tabular-nums bg-slate-50 border border-slate-200 rounded px-1 py-0.5 focus:outline-none focus:ring-2 focus:ring-slate-200 focus:border-slate-900 font-['Satoshi']"
+                        className="w-9 text-center text-[11px] font-medium tabular-nums bg-slate-50 border border-slate-200 rounded px-1 py-0.5 focus:outline-none focus:ring-2 focus:ring-slate-200 focus:border-slate-900"
                     />
                     <span className="text-slate-400">/</span>
-                    <span className="font-medium tabular-nums font-['Satoshi']">{numPages || 0}</span>
+                    <span className="font-medium tabular-nums">{numPages || 0}</span>
                 </div>
                 <button
                     onClick={() => onJumpToPage(Math.min(numPages, currentPage + 1))}
@@ -122,10 +122,10 @@ export default function StatusBar({ onJumpToPage }: StatusBarProps) {
                 <button
                     onClick={() => setFitMode('width')}
                     className={clsx(
-                        'p-1 rounded transition-colors',
-                        fitMode === 'width'
-                            ? 'text-slate-900 bg-slate-100'
-                            : 'text-slate-500 hover:bg-slate-100'
+'p-1 rounded transition-colors',
+                        fitMode ==='width'
+                            ?'text-slate-900 bg-slate-100'
+                            :'text-slate-500 hover:bg-slate-100'
                     )}
                     title="Fit width"
                 >
@@ -134,10 +134,10 @@ export default function StatusBar({ onJumpToPage }: StatusBarProps) {
                 <button
                     onClick={() => setFitMode('page')}
                     className={clsx(
-                        'p-1 rounded transition-colors',
-                        fitMode === 'page'
-                            ? 'text-slate-900 bg-slate-100'
-                            : 'text-slate-500 hover:bg-slate-100'
+'p-1 rounded transition-colors',
+                        fitMode ==='page'
+                            ?'text-slate-900 bg-slate-100'
+                            :'text-slate-500 hover:bg-slate-100'
                     )}
                     title="Fit page"
                 >
@@ -146,10 +146,10 @@ export default function StatusBar({ onJumpToPage }: StatusBarProps) {
                 <button
                     onClick={() => setFitMode('auto')}
                     className={clsx(
-                        'p-1 rounded transition-colors',
-                        fitMode === 'auto'
-                            ? 'text-slate-900 bg-slate-100'
-                            : 'text-slate-500 hover:bg-slate-100'
+'p-1 rounded transition-colors',
+                        fitMode ==='auto'
+                            ?'text-slate-900 bg-slate-100'
+                            :'text-slate-500 hover:bg-slate-100'
                     )}
                     title="Auto fit"
                 >
@@ -166,15 +166,15 @@ export default function StatusBar({ onJumpToPage }: StatusBarProps) {
                     <Minus size={13} />
                 </button>
                 <select
-                    value={fitMode === 'custom' ? '' : ''}
+                    value={fitMode ==='custom' ?'' :''}
                     onChange={(e) => {
                         const v = e.target.value;
-                        if (v === 'width') setFitMode('width');
-                        else if (v === 'page') setFitMode('page');
-                        else if (v === 'auto') setFitMode('auto');
+                        if (v ==='width') setFitMode('width');
+                        else if (v ==='page') setFitMode('page');
+                        else if (v ==='auto') setFitMode('auto');
                         else if (v) setZoomScale(parseFloat(v));
                     }}
-                    className="text-[11px] font-medium bg-transparent border border-slate-200 rounded px-1 py-0.5 hover:bg-slate-50 cursor-pointer focus:outline-none font-['Satoshi']"
+                    className="text-[11px] font-medium bg-transparent border border-slate-200 rounded px-1 py-0.5 hover:bg-slate-50 cursor-pointer focus:outline-none"
                     title="Zoom"
                 >
                     <option value="">{Math.round(zoomScale * 100)}%</option>
@@ -202,10 +202,10 @@ export default function StatusBar({ onJumpToPage }: StatusBarProps) {
                 <button
                     onClick={toggleRightPanel}
                     className={clsx(
-                        'p-1 rounded transition-colors',
+'p-1 rounded transition-colors',
                         rightPanelOpen
-                            ? 'text-slate-900 bg-slate-100'
-                            : 'text-slate-500 hover:bg-slate-100'
+                            ?'text-slate-900 bg-slate-100'
+                            :'text-slate-500 hover:bg-slate-100'
                     )}
                     title="Toggle properties panel"
                 >
