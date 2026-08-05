@@ -1715,14 +1715,14 @@ const PdfPage = ({
             {/* Base PDF canvas */}
             <canvas ref={pdfCanvasRef} className="block max-w-full" />
 
-            {/* Text layer for native text selection (highlight + select + type) */}
+            {/* Text layer for native text selection (highlight + caret) */}
             <div
                 ref={textLayerRef}
                 className={clsx(
-'textLayer absolute inset-0 z-15',
+                    'textLayer absolute inset-0',
                     textLayerInteractive.includes(activeTool)
-                        ?'text-layer-active'
-                        :'pointer-events-none'
+                        ? 'text-layer-active z-[40]'
+                        : 'pointer-events-none z-[5]'
                 )}
                 style={{
                     opacity: activeTool === 'highlight' ? 0.45 : 1,
@@ -1731,12 +1731,12 @@ const PdfPage = ({
                 }}
             />
 
-            {/* Annotations + interaction overlay */}
+            {/* Annotations + interaction overlay — under text layer when selecting text */}
             <canvas
                 ref={overlayCanvasRef}
                 className={clsx('absolute inset-0 z-10 block max-w-full', cursorClass)}
                 style={{
-                    pointerEvents: overlayInteractive.includes(activeTool) ?'auto' :'none',
+                    pointerEvents: overlayInteractive.includes(activeTool) ? 'auto' : 'none',
                 }}
                 onMouseDown={handleMouseDown}
                 onMouseMove={handleMouseMove}
@@ -1745,7 +1745,12 @@ const PdfPage = ({
             />
 
             {/* DOM-rendered signatures (so PNG transparency works) */}
-            <div className="absolute inset-0 z-11 pointer-events-none">
+            <div
+                className={clsx(
+                    'absolute inset-0 z-[11] pointer-events-none',
+                    textLayerInteractive.includes(activeTool) && 'z-[1]'
+                )}
+            >
                 {pageAnnotations
                     .filter((a) => a.type ==='signature' && a.imageDataUrl)
                     .map((ann) => {
@@ -1771,8 +1776,13 @@ const PdfPage = ({
                     })}
             </div>
 
-            {/* DOM text annotations (text + comment) */}
-            <div className="absolute inset-0 z-20 pointer-events-none">
+            {/* DOM text annotations (text + comment) — stay under text layer while selecting text */}
+            <div
+                className={clsx(
+                    'absolute inset-0 pointer-events-none',
+                    textLayerInteractive.includes(activeTool) ? 'z-[1]' : 'z-20'
+                )}
+            >
                 {pageAnnotations
                     .filter((a) => a.type ==='text' || a.type ==='comment')
                     .map((ann) => {

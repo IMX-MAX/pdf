@@ -66,19 +66,22 @@ body:has(.auth-form-in) {
   transform-origin: 0% 0%;
 }
 
-/* Active mode: enable native text selection (highlight + caret tools). */
+/* Active mode: enable native text selection (highlight + caret tools).
+   Container must accept pointer events so drag-select continues across
+   gaps between spans; otherwise selection dies between words. */
 .text-layer-active {
-  pointer-events: none !important;
-  z-index: 15 !important;
+  pointer-events: auto !important;
+  z-index: 40 !important;
   -webkit-user-select: text !important;
   user-select: text !important;
+  cursor: text !important;
 }
 .text-layer-active span,
 .text-layer-active br {
   pointer-events: auto !important;
   -webkit-user-select: text !important;
   user-select: text !important;
-  cursor: text;
+  cursor: text !important;
 }
 
 .text-layer-active ::selection,

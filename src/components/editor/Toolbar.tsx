@@ -25,20 +25,20 @@ interface ToolDef {
 }
 
 const TOOLS: ToolDef[] = [
-    { id:'select', icon: MousePointer2, label:'Select', shortcut:'V' },
-    { id:'pan', icon: Hand, label:'Pan', shortcut:'H' },
+    { id: 'select', icon: MousePointer2, label: 'Select', shortcut: 'V' },
+    { id: 'pan', icon: Hand, label: 'Pan', shortcut: 'H' },
+    { id: 'caret', icon: TextCursorInput, label: 'Caret', shortcut: 'A' },
 ];
 
 const ANNOTATION_TOOLS: ToolDef[] = [
-    { id:'type', icon: Type, label:'Text', shortcut:'T' },
-    { id:'highlight', icon: Highlighter, label:'Highlight', shortcut:'L' },
-    { id: 'caret', icon: TextCursorInput, label: 'Caret', shortcut: 'A' },
-    { id:'draw', icon: Pen, label:'Draw', shortcut:'D' },
-    { id:'shape', icon: Square, label:'Shape', shortcut:'S' },
-    { id:'comment', icon: MessageSquarePlus, label:'Comment', shortcut:'C' },
-    { id:'signature', icon: PenLine, label:'Signature', shortcut:'G' },
-    { id:'image', icon: ImageIcon, label:'Image', shortcut:'I' },
-    { id:'eraser', icon: Eraser, label:'Eraser', shortcut:'E' },
+    { id: 'type', icon: Type, label: 'Text', shortcut: 'T' },
+    { id: 'highlight', icon: Highlighter, label: 'Highlight', shortcut: 'L' },
+    { id: 'draw', icon: Pen, label: 'Draw', shortcut: 'D' },
+    { id: 'shape', icon: Square, label: 'Shape', shortcut: 'S' },
+    { id: 'comment', icon: MessageSquarePlus, label: 'Comment', shortcut: 'C' },
+    { id: 'signature', icon: PenLine, label: 'Signature', shortcut: 'G' },
+    { id: 'image', icon: ImageIcon, label: 'Image', shortcut: 'I' },
+    { id: 'eraser', icon: Eraser, label: 'Eraser', shortcut: 'E' },
 ];
 
 export default function Toolbar() {
